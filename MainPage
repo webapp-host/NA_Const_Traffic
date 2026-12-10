@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>New Albany Data Review</title>
+
+<link rel="stylesheet"
+href="https://js.arcgis.com/4.34/esri/themes/light/main.css">
+
+<script src="https://js.arcgis.com/4.34/"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: #263747;
+    background: #f4f6f8;
+}
+
+#app {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* LEFT PANEL */
+
+#sidebar {
+    width: 390px;
+    min-width: 340px;
+    background: white;
+    border-right: 1px solid #d7dfe7;
+    display: flex;
+    flex-direction: column;
+    z-index: 2;
+}
+
+#header {
+    padding: 20px 18px 10px;
+    text-align: center;
+}
+
+#header h1 {
+    margin: 0 0 18px;
+    color: #15569b;
+    font-size: 24px;
+}
+
+#tabs {
+    display: flex;
+    gap: 5px;
+}
+
+.tab {
+    flex: 1;
+    padding: 11px 5px;
+    border: none;
+    border-radius: 20px;
+    background: #e8eaed;
+    color: #34495e;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.tab.active {
+    background: #15569b;
+    color: white;
+    font-weight: bold;
+}
+
+#panelContent {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.panel {
+    display: none;
+}
+
+.panel.active {
+    display: block;
+}
+
+.panel h2 {
+    margin-top: 0;
+    font-size: 18px;
+    color: #174f88;
+}
+
+.description {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* WORKFORCE SUMMARY */
+
+#summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 15px 0;
+    margin: 18px 0;
+}
+
+.summaryLabel {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+#currentMonth {
+    font-size: 17px;
+    font-weight: bold;
+    color: #174f88;
+}
+
+#totalWorkforce {
+    font-size: 29px;
+    font-weight: bold;
+    color: #15569b;
+    text-align: right;
+}
+
+/* CHART */
+
+#chartContainer {
+    border: 1px solid #dce3eb;
+    border-radius: 8px;
+    padding: 12px;
+    background: white;
+}
+
+#chartScroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+#chart {
+    height: 230px;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 20px 3px 0;
+}
+
+.chartColumn {
+    flex: 1;
+    min-width: 15px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0 1px;
+}
+
+.chartColumn.selected {
+    background: #e7f1ff;
+    outline: 2px solid #15569b;
+    outline-offset: 1px;
+}
+
+.chartColumn.selected::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #15569b;
+}
+
+.chartStack {
+    display: flex;
+    flex-direction: column-reverse;
+    width: 100%;
+    overflow: hidden;
+}
+
+.chartSegment {
+    width: 100%;
+}
+
+#chartAxis {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 9px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+#chartPeak {
+    font-size: 11px;
+    color: #64748b;
+    text-align: right;
+    margin-top: 8px;
+}
+
+/* TIME SLIDER */
+
+#timeline {
+    margin-top: 17px;
+}
+
+#timelineLabels {
+    display: flex;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 11px;
+}
+
+#monthSlider {
+    width: 100%;
+    margin: 15px 0;
+    accent-color: #15569b;
+    cursor: pointer;
+}
+
+#timeControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+
+.controlButton {
+    padding: 8px 12px;
+    border: 1px solid #b7c8db;
+    border-radius: 6px;
+    background: white;
+    color: #15569b;
+    cursor: pointer;
+}
+
+.controlButton:hover {
+    background: #e7f1ff;
+}
+
+#selectedMonthLabel {
+    background: #e7f1ff;
+    color: #15569b;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* LEGEND */
+
+#siteLegend {
+    margin-top: 25px;
+}
+
+#siteLegend h3 {
+    font-size: 14px;
+    color: #174f88;
+}
+
+.legendRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf1f5;
+    font-size: 12px;
+}
+
+.legendName {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legendColor {
+    width: 13px;
+    height: 13px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+/* MAP */
+
+#mapContainer {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+}
+
+#mapView {
+    width: 100%;
+    height: 100%;
+}
+
+#mapDate {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(255,255,255,0.95);
+    padding: 10px 15px;
+    border-radius: 7px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    font-size: 12px;
+    z-index: 1;
+    pointer-events: none;
+}
+
+#status {
+    padding: 10px;
+    background: #edf5ff;
+    border-left: 3px solid #15569b;
+    font-size: 12px;
+    margin-bottom: 15px;
+    white-space: pre-wrap;
+}
+
+#status.error {
+    background: #fff0ed;
+    border-left-color: #b42318;
+    color: #8a251c;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 800px) {
+
+    #app {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    #sidebar {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #mapContainer {
+        height: 60vh;
+        min-height: 400px;
+        flex: none;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="app">
+
+    <div id="sidebar">
+
+        <div id="header">
+
+            <h1>Data Review</h1>
+
+            <div id="tabs">
+
+                <button class="tab active"
+                    data-panel="workforcePanel">
+                    Workforce
+                </button>
+
+                <button class="tab"
+                    data-panel="trafficPanel">
+                    Traffic
+                </button>
+
+                <button class="tab"
+                    data-panel="networkPanel">
+                    Network
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="panelContent">
+
+            <div id="workforcePanel"
+                 class="panel active">
+
+                <h2>Construction Workforce by Site</h2>
+
+                <p class="description">
+                    Monthly construction workforce estimates.
+                    Select a chart column or move the timeline
+                    to update the map.
+                </p>
+
+                <div id="status">
+                    Loading workforce data...
+                </div>
+
+                <div id="summary">
+
+                    <div>
+                        <div class="summaryLabel">
+                            Map Showing
+                        </div>
+
+                        <div id="currentMonth">
+                            Loading...
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="summaryLabel">
+                            Total Workforce
+                        </div>
+
+                        <div id="totalWorkforce">
+                            --
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="chartContainer">
+
+                    <div id="chartScroll">
+
+                        <div id="chart"></div>
+
+                        <div id="chartAxis"></div>
+
+                    </div>
+
+                    <div id="chartPeak"></div>
+
+                </div>
+
+                <div id="timeline">
+
+                    <div id="timelineLabels">
+
+                        <span id="startMonth"></span>
+
+                        <span id="endMonth"></span>
+
+                    </div>
+
+                    <input
+                        type="range"
+                        id="monthSlider"
+                        min="0"
+                        max="0"
+                        value="0"
+                        disabled
+                    >
+
+                    <div id="timeControls">
+
+                        <button
+                            id="previousMonth"
+                            class="controlButton">
+                            &#9664;
+                        </button>
+
+                        <button
+                            id="playButton"
+                            class="controlButton">
+                            Play
+                        </button>
+
+                        <span id="selectedMonthLabel">
+                            --
+                        </span>
+
+                        <button
+                            id="nextMonth"
+                            class="controlButton">
+                            &#9654;
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div id="siteLegend">
+
+                    <h3>Workforce by Site</h3>
+
+                    <div id="legendItems"></div>
+
+                </div>
+
+            </div>
+
+            <div id="trafficPanel" class="panel">
+
+                <h2>Traffic</h2>
+
+                <p class="description">
+                    Traffic analysis tools will be
+                    incorporated in a future version.
+                </p>
+
+            </div>
+
+            <div id="networkPanel" class="panel">
+
+                <h2>Network</h2>
+
+                <p class="description">
+                    Roadway network analysis tools will
+                    be incorporated in a future version.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="mapContainer">
+
+        <div id="mapView"></div>
+
+        <div id="mapDate">
+            Workforce Map:
+            <strong id="mapMonth">Loading...</strong>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =====================================================
+   NEW ALBANY DATA REVIEW
+   VERSION 1
+   ===================================================== */
+
+/* CONFIGURATION */
+
+const CONFIG = {
+
+    webMapId:
+        "88de87d1156d44159493d05a2394e285",
+
+    chartLayerName:
+        "Monthly_Workforce_Points_Site_Labels-ALL",
+
+    mapLayerName:
+        "Construction Workforce by Site per Month",
+
+    siteField: "site_id",
+
+    dateField: "month_start",
+
+    workforceField: "point_count",
+
+    playbackSpeed: 1200
+
+};
+
+/* APPLICATION STATE */
+
+let view;
+let webmap;
+let chartLayer;
+let workforceMapLayer;
+
+let originalMapFilter = "";
+
+let months = [];
+let sites = [];
+let workforceData = {};
+
+let selectedMonthIndex = 0;
+
+let playbackTimer = null;
+
+const siteColors = {};
+
+const colorPalette = [
+    "#d6a34c",
+    "#6552d4",
+    "#4fc4e2",
+    "#56d76c",
+    "#e75b98",
+    "#365c94",
+    "#35824b",
+    "#99605b",
+    "#d15dd6",
+    "#743b83",
+    "#e18b43",
+    "#39a8a1"
+];
+
+/* UTILITIES */
+
+function getElement(id) {
+    return document.getElementById(id);
+}
+
+function showStatus(message, isError = false) {
+
+    const element = getElement("status");
+
+    element.style.display = "block";
+
+    element.classList.toggle("error", isError);
+
+    element.textContent = message;
+
+}
+
+function hideStatus() {
+
+    getElement("status").style.display = "none";
+
+}
+
+function formatNumber(value) {
+
+    return Number(value).toLocaleString("en-US");
+
+}
+
+/*
+  ArcGIS date fields contain UTC timestamps.
+
+  The source records represent monthly values.
+  Using UTC avoids interpreting a September 1
+  timestamp as August 31 in Eastern time.
+*/
+
+function getMonthKey(value) {
+
+    if (value === null || value === undefined) {
+        return null;
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    const year = date.getUTCFullYear();
+
+    const month = String(
+        date.getUTCMonth() + 1
+    ).padStart(2, "0");
+
+    return `${year}-${month}`;
+
+}
+
+function formatMonth(key, short = false) {
+
+    const [year, month] = key.split("-").map(Number);
+
+    const date = new Date(
+        Date.UTC(year, month - 1, 1)
+    );
+
+    return date.toLocaleDateString("en-US", {
+
+        month: short ? "short" : "long",
+
+        year: "numeric",
+
+        timeZone: "UTC"
+
+    });
+
+}
+
+function buildMonthRange(start, end) {
+
+    const result = [];
+
+    let [year, month] = start.split("-").map(Number);
+
+    const [endYear, endMonth] =
+        end.split("-").map(Number);
+
+    while (
+        year < endYear ||
+        (year === endYear && month <= endMonth)
+    ) {
+
+        result.push(
+            `${year}-${String(month).padStart(2, "0")}`
+        );
+
+        month++;
+
+        if (month > 12) {
+
+            month = 1;
+
+            year++;
+
+        }
+
+        if (result.length > 360) {
+
+            throw new Error(
+                "The date range exceeds 30 years."
+            );
+
+        }
+
+    }
+
+    return result;
+
+}
+
+function getSiteColor(site) {
+
+    if (!siteColors[site]) {
+
+        const index =
+            Object.keys(siteColors).length;
+
+        siteColors[site] =
+            colorPalette[index % colorPalette.length];
+
+    }
+
+    return siteColors[site];
+
+}
+
+function getMonthTotal(month) {
+
+    let total = 0;
+
+    sites.forEach(site => {
+
+        total += workforceData[month]?.[site] || 0;
+
+    });
+
+    return total;
+
+}
+
+/* LAYER DISCOVERY */
+
+function getAllLayers(collection) {
+
+    const result = [];
+
+    collection.forEach(layer => {
+
+        result.push(layer);
+
+        if (layer.layers) {
+
+            result.push(
+                ...getAllLayers(layer.layers)
+            );
+
+        }
+
+    });
+
+    return result;
+
+}
+
+function findLayerByName(layers, name) {
+
+    return layers.find(layer => {
+
+        return (
+            (layer.title || "")
+                .trim()
+                .toLowerCase() ===
+            name.trim().toLowerCase()
+        );
+
+    });
+
+}
+
+/* SITE COLORS */
+
+/*
+  If the map uses unique-value symbology
+  by site_id, reuse those colors in the chart.
+*/
+
+function readRendererColors(layer) {
+
+    if (!layer || !layer.renderer) {
+        return;
+    }
+
+    const renderer = layer.renderer;
+
+    if (renderer.type !== "unique-value") {
+        return;
+    }
+
+    if (renderer.field !== CONFIG.siteField) {
+        return;
+    }
+
+    renderer.uniqueValueInfos.forEach(info => {
+
+        const site = String(info.value || "");
+
+        const symbol = info.symbol;
+
+        if (!site || !symbol || !symbol.color) {
+            return;
+        }
+
+        const color = symbol.color;
+
+        if (typeof color.toCss === "function") {
+
+            siteColors[site] = color.toCss();
+
+        }
+
+    });
+
+}
+
+/* QUERY ALL CHART RECORDS */
+
+/*
+  Object IDs are retrieved first.
+
+  Features are then requested in batches
+  to avoid a service's maximum record limit.
+*/
+
+async function queryAllChartRecords() {
+
+    const objectIds =
+        await chartLayer.queryObjectIds({
+
+            where: "1=1"
+
+        });
+
+    if (!objectIds || objectIds.length === 0) {
+
+        throw new Error(
+            "The chart layer contains no accessible records."
+        );
+
+    }
+
+    const records = [];
+
+    const batchSize = 150;
+
+    for (
+        let i = 0;
+        i < objectIds.length;
+        i += batchSize
+    ) {
+
+        const batch =
+            objectIds.slice(i, i + batchSize);
+
+        const result =
+            await chartLayer.queryFeatures({
+
+                objectIds: batch,
+
+                outFields: [
+
+                    CONFIG.siteField,
+
+                    CONFIG.dateField,
+
+                    CONFIG.workforceField
+
+                ],
+
+                returnGeometry: false
+
+            });
+
+        result.features.forEach(feature => {
+
+            records.push(feature.attributes);
+
+        });
+
+    }
+
+    return records;
+
+}
+
+/* PROCESS WORKFORCE DATA */
+
+function processWorkforceData(records) {
+
+    const monthKeys = [];
+
+    const siteSet = new Set();
+
+    records.forEach(record => {
+
+        const site = String(
+            record[CONFIG.siteField] || ""
+        ).trim();
+
+        const month = getMonthKey(
+            record[CONFIG.dateField]
+        );
+
+        const value = Number(
+            record[CONFIG.workforceField]
+        );
+
+        if (
+            !site ||
+            !month ||
+            !Number.isFinite(value)
+        ) {
+            return;
+        }
+
+        siteSet.add(site);
+
+        monthKeys.push(month);
+
+        if (!workforceData[month]) {
+
+            workforceData[month] = {};
+
+        }
+
+        if (!workforceData[month][site]) {
+
+            workforceData[month][site] = 0;
+
+        }
+
+        workforceData[month][site] += value;
+
+    });
+
+    if (!monthKeys.length) {
+
+        throw new Error(
+            "No valid workforce records were found."
+        );
+
+    }
+
+    monthKeys.sort();
+
+    months = buildMonthRange(
+        monthKeys[0],
+        monthKeys[monthKeys.length - 1]
+    );
+
+    sites = Array.from(siteSet).sort(
+        (a, b) => a.localeCompare(
+            b,
+            undefined,
+            { numeric: true }
+        )
+    );
+
+    sites.forEach(getSiteColor);
+
+    selectedMonthIndex = months.length - 1;
+
+}
+
+/* BUILD STACKED CHART */
+
+function buildChart() {
+
+    const chart = getElement("chart");
+
+    chart.innerHTML = "";
+
+    const totals = months.map(
+        month => getMonthTotal(month)
+    );
+
+    const maximum = Math.max(
+        1,
+        ...totals
+    );
+
+    const columnWidth = Math.max(
+        22,
+        Math.min(44, 760 / months.length)
+    );
+
+    chart.style.minWidth =
+        Math.max(
+            300,
+            months.length * (columnWidth + 4)
+        ) + "px";
+
+    months.forEach((month, index) => {
+
+        const total = totals[index];
+
+        const column =
+            document.createElement("button");
+
+        column.type = "button";
+
+        column.className = "chartColumn";
+
+        column.dataset.index = index;
+
+        column.title =
+            `${formatMonth(month)}: ` +
+            `${formatNumber(total)} workers`;
+
+        column.setAttribute(
+            "aria-label",
+            column.title
+        );
+
+        const stack =
+            document.createElement("div");
+
+        stack.className = "chartStack";
+
+        stack.style.height =
+            (total / maximum * 100) + "%";
+
+        sites.forEach(site => {
+
+            const value =
+                workforceData[month]?.[site] || 0;
+
+            if (value <= 0) {
+                return;
+            }
+
+            const segment =
+                document.createElement("div");
+
+            segment.className = "chartSegment";
+
+            segment.style.height =
+                (value / total * 100) + "%";
+
+            segment.style.background =
+                getSiteColor(site);
+
+            segment.title =
+                `${site}: ${formatNumber(value)}`;
+
+            stack.appendChild(segment);
+
+        });
+
+        column.appendChild(stack);
+
+        column.addEventListener("click", () => {
+
+            selectMonth(index);
+
+        });
+
+        chart.appendChild(column);
+
+    });
+
+    const axis = getElement("chartAxis");
+
+    axis.innerHTML = "";
+
+    const labels = [
+
+        months[0],
+
+        months[Math.floor(
+            (months.length - 1) / 2
+        )],
+
+        months[months.length - 1]
+
+    ];
+
+    [...new Set(labels)].forEach(month => {
+
+        const label =
+            document.createElement("span");
+
+        label.textContent =
+            formatMonth(month, true);
+
+        axis.appendChild(label);
+
+    });
+
+    getElement("chartPeak").textContent =
+        "Peak monthly workforce: " +
+        formatNumber(maximum);
+
+    const slider =
+        getElement("monthSlider");
+
+    slider.min = 0;
+
+    slider.max = months.length - 1;
+
+    slider.disabled = false;
+
+    getElement("startMonth").textContent =
+        formatMonth(months[0], true);
+
+    getElement("endMonth").textContent =
+        formatMonth(
+            months[months.length - 1],
+            true
+        );
+
+}
+
+/* MAP MONTH FILTER */
+
+/*
+  Filter the display polygon layer only.
+
+  The chart layer is never filtered, so all
+  months remain visible in the chart.
+*/
+
+function buildDateFilter(monthKey) {
+
+    const [year, month] =
+        monthKey.split("-").map(Number);
+
+    const start =
+        `${year}-` +
+        `${String(month).padStart(2, "0")}-01`;
+
+    const nextDate = new Date(
+        Date.UTC(year, month, 1)
+    );
+
+    const nextYear =
+        nextDate.getUTCFullYear();
+
+    const nextMonth = String(
+        nextDate.getUTCMonth() + 1
+    ).padStart(2, "0");
+
+    const end =
+        `${nextYear}-${nextMonth}-01`;
+
+    return (
+        `${CONFIG.dateField} >= ` +
+        `TIMESTAMP '${start} 00:00:00' ` +
+        `AND ${CONFIG.dateField} < ` +
+        `TIMESTAMP '${end} 00:00:00'`
+    );
+
+}
+
+function updateMapFilter(monthKey) {
+
+    if (!workforceMapLayer) {
+        return;
+    }
+
+    const dateFilter =
+        buildDateFilter(monthKey);
+
+    if (originalMapFilter) {
+
+        workforceMapLayer.definitionExpression =
+            `(${originalMapFilter}) ` +
+            `AND (${dateFilter})`;
+
+    } else {
+
+        workforceMapLayer.definitionExpression =
+            dateFilter;
+
+    }
+
+}
+
+/* UPDATE SITE LEGEND */
+
+function updateLegend(monthKey) {
+
+    const container =
+        getElement("legendItems");
+
+    container.innerHTML = "";
+
+    sites.forEach(site => {
+
+        const value =
+            workforceData[monthKey]?.[site];
+
+        // Do not invent zero values for
+        // missing site-month records.
+
+        if (value === undefined) {
+            return;
+        }
+
+        const row =
+            document.createElement("div");
+
+        row.className = "legendRow";
+
+        const name =
+            document.createElement("div");
+
+        name.className = "legendName";
+
+        const swatch =
+            document.createElement("span");
+
+        swatch.className = "legendColor";
+
+        swatch.style.background =
+            getSiteColor(site);
+
+        const label =
+            document.createElement("span");
+
+        label.textContent = site;
+
+        name.appendChild(swatch);
+
+        name.appendChild(label);
+
+        const count =
+            document.createElement("strong");
+
+        count.textContent =
+            formatNumber(value);
+
+        row.appendChild(name);
+
+        row.appendChild(count);
+
+        container.appendChild(row);
+
+    });
+
+    if (!container.children.length) {
+
+        container.textContent =
+            "No workforce records for this month.";
+
+    }
+
+}
+
+/* SELECT MONTH */
+
+function selectMonth(index) {
+
+    if (!months.length) {
+        return;
+    }
+
+    selectedMonthIndex = Math.max(
+        0,
+        Math.min(
+            months.length - 1,
+            Number(index) || 0
+        )
+    );
+
+    const month =
+        months[selectedMonthIndex];
+
+    const formattedMonth =
+        formatMonth(month);
+
+    getElement("currentMonth").textContent =
+        formattedMonth;
+
+    getElement("mapMonth").textContent =
+        formattedMonth;
+
+    getElement("selectedMonthLabel").textContent =
+        formatMonth(month, true);
+
+    getElement("totalWorkforce").textContent =
+        formatNumber(
+            getMonthTotal(month)
+        );
+
+    getElement("monthSlider").value =
+        selectedMonthIndex;
+
+    document.querySelectorAll(
+        ".chartColumn"
+    ).forEach(column => {
+
+        const isSelected =
+            Number(column.dataset.index) ===
+            selectedMonthIndex;
+
+        column.classList.toggle(
+            "selected",
+            isSelected
+        );
+
+        column.setAttribute(
+            "aria-pressed",
+            String(isSelected)
+        );
+
+    });
+
+    const selectedColumn =
+        document.querySelector(
+            `.chartColumn[data-index="` +
+            `${selectedMonthIndex}"]`
+        );
+
+    if (selectedColumn) {
+
+        selectedColumn.scrollIntoView({
+
+            behavior: "smooth",
+
+            block: "nearest",
+
+            inline: "nearest"
+
+        });
+
+    }
+
+    updateLegend(month);
+
+    updateMapFilter(month);
+
+}
+
+/* PLAYBACK */
+
+function stopPlayback() {
+
+    if (playbackTimer) {
+
+        clearInterval(playbackTimer);
+
+        playbackTimer = null;
+
+    }
+
+    getElement("playButton").textContent =
+        "Play";
+
+}
+
+function togglePlayback() {
+
+    if (playbackTimer) {
+
+        stopPlayback();
+
+        return;
+
+    }
+
+    if (!months.length) {
+        return;
+    }
+
+    getElement("playButton").textContent =
+        "Pause";
+
+    playbackTimer = setInterval(() => {
+
+        let next = selectedMonthIndex + 1;
+
+        if (next >= months.length) {
+
+            next = 0;
+
+        }
+
+        selectMonth(next);
+
+    }, CONFIG.playbackSpeed);
+
+}
+
+/* USER INTERACTIONS */
+
+getElement("monthSlider")
+    .addEventListener("input", event => {
+
+        selectMonth(event.target.value);
+
+    });
+
+getElement("previousMonth")
+    .addEventListener("click", () => {
+
+        selectMonth(selectedMonthIndex - 1);
+
+    });
+
+getElement("nextMonth")
+    .addEventListener("click", () => {
+
+        selectMonth(selectedMonthIndex + 1);
+
+    });
+
+getElement("playButton")
+    .addEventListener("click", togglePlayback);
+
+document.addEventListener(
+    "visibilitychange",
+    () => {
+
+        if (document.hidden) {
+
+            stopPlayback();
+
+        }
+
+    }
+);
+
+/* TABS */
+
+document.querySelectorAll(".tab")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            document.querySelectorAll(".tab")
+                .forEach(tab => {
+
+                    tab.classList.remove("active");
+
+                });
+
+            button.classList.add("active");
+
+            document.querySelectorAll(".panel")
+                .forEach(panel => {
+
+                    panel.classList.remove("active");
+
+                });
+
+            getElement(
+                button.dataset.panel
+            ).classList.add("active");
+
+        });
+
+    });
+
+/* INITIALIZE ARCGIS */
+
+require([
+
+    "esri/WebMap",
+
+    "esri/views/MapView",
+
+    "esri/widgets/Home",
+
+    "esri/widgets/Legend",
+
+    "esri/widgets/Expand"
+
+], function (
+
+    WebMap,
+    MapView,
+    Home,
+    Legend,
+    Expand
+
+) {
+
+    async function initializeApplication() {
+
+        try {
+
+            showStatus(
+                "Loading ArcGIS web map..."
+            );
+
+            webmap = new WebMap({
+
+                portalItem: {
+
+                    id: CONFIG.webMapId
+
+                }
+
+            });
+
+            view = new MapView({
+
+                container: "mapView",
+
+                map: webmap
+
+            });
+
+            await view.when();
+
+            const home = new Home({
+
+                view: view
+
+            });
+
+            view.ui.add(home, "top-left");
+
+            const legend = new Legend({
+
+                view: view
+
+            });
+
+            const legendExpand = new Expand({
+
+                view: view,
+
+                content: legend,
+
+                expanded: false
+
+            });
+
+            view.ui.add(
+                legendExpand,
+                "top-right"
+            );
+
+            showStatus(
+                "Finding workforce layers..."
+            );
+
+            const allLayers =
+                getAllLayers(webmap.layers);
+
+            chartLayer = findLayerByName(
+                allLayers,
+                CONFIG.chartLayerName
+            );
+
+            workforceMapLayer = findLayerByName(
+                allLayers,
+                CONFIG.mapLayerName
+            );
+
+            if (!chartLayer) {
+
+                throw new Error(
+                    "Chart layer not found: " +
+                    CONFIG.chartLayerName
+                );
+
+            }
+
+            if (!workforceMapLayer) {
+
+                throw new Error(
+                    "Map polygon layer not found: " +
+                    CONFIG.mapLayerName
+                );
+
+            }
+
+            await Promise.all([
+
+                chartLayer.load(),
+
+                workforceMapLayer.load()
+
+            ]);
+
+            originalMapFilter =
+                workforceMapLayer.definitionExpression
+                || "";
+
+            /*
+              Try to reuse the map's site colors.
+              Fallback colors are assigned if
+              the renderer is not site-based.
+            */
+
+            readRendererColors(workforceMapLayer);
+
+            readRendererColors(chartLayer);
+
+            showStatus(
+                "Reading monthly workforce records..."
+            );
+
+            const records =
+                await queryAllChartRecords();
+
+            processWorkforceData(records);
+
+            buildChart();
+
+            selectMonth(selectedMonthIndex);
+
+            hideStatus();
+
+            console.log(
+                "New Albany Data Review loaded.",
+                {
+                    months: months.length,
+                    sites: sites.length,
+                    records: records.length
+                }
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Data Review initialization error:",
+                error
+            );
+
+            showStatus(
+                "Unable to load workforce data.\n\n" +
+                error.message +
+                "\n\nCheck ArcGIS Online access, " +
+                "layer names, and field names.",
+                true
+            );
+
+        }
+
+    }
+
+    initializeApplication();
+
+});
+
+</script>
+
+</body>
+</html>
