@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ArcGIS OAuth callback</title><script>
+function loadHandler(){if(window.opener){if(location.hash){try{const id=window.opener.require('esri/kernel').id;if(id){id.setOAuthResponseHash(location.hash)}else{window.opener.dispatchEvent(new CustomEvent('arcgis:auth:hash',{detail:location.hash}))}}catch(e){window.opener.dispatchEvent(new CustomEvent('arcgis:auth:hash',{detail:location.hash}))}}else if(location.search){window.opener.dispatchEvent(new CustomEvent('arcgis:auth:location:search',{detail:location.search}))}window.close()}}
+window.addEventListener('load',loadHandler);
+</script></head><body>Completing ArcGIS sign-in…</body></html>
