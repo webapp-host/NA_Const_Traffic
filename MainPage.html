@@ -4,7 +4,51 @@
 <script>
 'use strict';const CFG={webmap:'88de87d1156d44159493d05a2394e285',client:'wgqNY2ScbZlriBhT',callback:'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',chart:'Monthly_Workforce_Points_Site_Labels-ALL',construction:'Construction Workforce by Site per Month',permanent:'Permanent Workforce per Month',site:'site_id',month:'month_start',count:'point_count'};
 const $=id=>document.getElementById(id),S={construction:new Map(),permanent:new Map(),cs:new Set(),ps:new Set(),colors:new Map(),months:[],visible:[],selected:null,layers:{},base:{},timer:null,loaded:false,view:null,allLayers:[],exportWindow:null,exportId:null};const palette=['#d6a34c','#6552d4','#56d76c','#4fc4e2','#e75b98','#365c94','#35824b','#99605b','#d15dd6','#743b83'];const SITE_COLORS={'A&F':'#D9AB53','AWS98':'#5146D8','AWS116':'#6ED7EF','CYR':'#4FE963','MSFT':'#EB589C','QTS1':'#355A89','QTS2':'#327B40','QTS3':'#906D66','TURN':'#DA5DDD','WSTY':'#783F75'};
-function note(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);$('status').classList.remove('hidden')}function key(v){if(v==null)return null;const d=new Date(v);return isNaN(d)?null:`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`}function fmt(k,short=false){const [y,m]=k.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))}function add(k,n){const [y,m]=k.split('-').map(Number);return key(Date.UTC(y,m-1+n,1))}function span(a,b){const r=[];for(let m=a;m<=b;m=add(m,1)){r.push(m);if(r.length>360)throw Error('Range exceeds 30 years')}return r}function now(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}function walk(c,out=[]){c.forEach(l=>{out.push(l);if(l.layers)walk(l.layers,out)});return out}function find(ls,title){return ls.find(l=>String(l.title||'').trim().toLowerCase()===title.toLowerCase())}function sorted(s){return [...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}function css(c){if(!c)return null;let v;if(typeof c==='string')v=c;else if(c.toCss)v=c.toCss();else if(Array.isArray(c)){const [r,g,b,a=255]=c;v=`rgba(${r},${g},${b},${a>1?a/255:a})`}return v&&CSS.supports('color',v)?v:null}function readColors(layer){const r=layer.renderer;if(r?.type!=='unique-value')return;for(const info of r.uniqueValueInfos||[]){const c=css(info.symbol?.color)||css(info.symbol?.symbolLayers?.getItemAt?.(0)?.material?.color);if(c)S.colors.set(String(info.value),c)}}function color(site){return S.colors.get(site)||SITE_COLORS[site]||palette[Math.max(0,sorted(S.cs).indexOf(site))%palette.length]}
+function note(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);$('status').classList.remove('hidden')}function key(v){if(v==null)return null;const d=new Date(v);return isNaN(d)?null:`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`}function fmt(k,short=false){const [y,m]=k.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))}function add(k,n){const [y,m]=k.split('-').map(Number);return key(Date.UTC(y,m-1+n,1))}function span(a,b){const r=[];for(let m=a;m<=b;m=add(m,1)){r.push(m);if(r.length>360)throw Error('Range exceeds 30 years')}return r}function now(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}function walk(c,out=[]){c.forEach(l=>{out.push(l);if(l.layers)walk(l.layers,out)});return out}function find(ls,title){return ls.find(l=>String(l.title||'').trim().toLowerCase()===title.toLowerCase())}function sorted(s){return [...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}function css(c){
+ if(!c)return null;
+ let v=null;
+ if(typeof c==='string')v=c;
+ else if(typeof c.toCss==='function')v=c.toCss();
+ else if(Array.isArray(c)){const [r,g,b,a=255]=c;v=`rgba(${r},${g},${b},${a>1?a/255:a})`}
+ return v&&CSS.supports('color',v)?v:null;
+}
+function isBlack(c){
+ if(!c)return false;
+ const normalized=c.replace(/\s+/g,'').toLowerCase();
+ return /^(#000|#000000|#000000ff|black|rgb\(0,0,0\)|rgba\(0,0,0,(1|1\.0+)\))$/.test(normalized);
+}
+function fillColor(symbol){
+ if(!symbol)return null;
+ // Prefer actual polygon fill. Do not inspect symbol.outline.color.
+ if(symbol.type==='simple-fill')return css(symbol.color);
+ const symbolLayers=symbol.symbolLayers?.toArray?.()||[];
+ for(const layer of symbolLayers){
+  if(layer.type==='fill'||layer.type==='solid-fill'){
+   const c=css(layer.material?.color)||css(layer.color);
+   if(c)return c;
+  }
+ }
+ return css(symbol.color);
+}
+function readColors(layer){
+ const r=layer.renderer;
+ if(r?.type!=='unique-value')return;
+ for(const info of r.uniqueValueInfos||[]){
+  const site=String(info.value??'').trim();
+  if(!site)continue;
+  const actual=fillColor(info.symbol);
+  if(actual&&!isBlack(actual))S.colors.set(site,actual);
+ }
+}
+function color(site){
+ const known=SITE_COLORS[site];
+ const fromMap=S.colors.get(site);
+ // Reject erroneous black values for the known colored sites.
+ if(fromMap&&!isBlack(fromMap))return fromMap;
+ if(known)return known;
+ return fromMap||palette[Math.max(0,sorted(S.cs).indexOf(site))%palette.length];
+}
+
 async function records(layer,where){const ids=await layer.queryObjectIds({where:where||'1=1'});const rows=[];for(let i=0;i<(ids||[]).length;i+=150){const r=await layer.queryFeatures({objectIds:ids.slice(i,i+150),outFields:[CFG.site,CFG.month,CFG.count],returnGeometry:false});rows.push(...r.features.map(f=>f.attributes))}return rows}function ingest(rows,map,sites){for(const a of rows){const m=key(a[CFG.month]),s=String(a[CFG.site]??'').trim(),n=Number(a[CFG.count]);if(!m||!s||!Number.isFinite(n))continue;sites.add(s);const k=m+'|'+s;map.set(k,(map.get(k)||0)+n)}}function value(map,m,s){return map.get(m+'|'+s)}function total(map,sites,m){let n=0;for(const s of sites)n+=value(map,m,s)||0;return n}
 function setup(){const all=[...S.construction.keys(),...S.permanent.keys()].map(k=>k.split('|')[0]).sort();if(!all.length)throw Error('No valid workforce records');S.months=span(all[0],all.at(-1));const years=[...new Set(S.months.map(m=>m.slice(0,4)))];for(const y of years){const o=document.createElement('option');o.value=y;o.textContent=y;$('yearSelect').append(o)}$('yearSelect').value=years.includes(now().slice(0,4))?now().slice(0,4):years[0];$('fromMonth').value=S.months[0];$('toMonth').value=S.months.at(-1);applyRange()}
 function applyRange(){if(!S.months.length)return;const mode=$('rangeMode').value;for(const [id,on] of [['yearWrap',mode==='year'],['fromWrap',mode==='custom'],['toWrap',mode==='custom']])$(id).classList.toggle('hidden',!on);let a,b;if(mode==='next'){a=now();b=add(a,11)}else if(mode==='year'){a=$('yearSelect').value+'-01';b=$('yearSelect').value+'-12'}else if(mode==='custom'){a=$('fromMonth').value;b=$('toMonth').value;if(!a||!b||a>b){note('Choose a valid custom range.',true);return}}else{a=S.months[0];b=S.months.at(-1)}S.visible=span(a,b);if(!S.visible.includes(S.selected))S.selected=S.visible[0];draw();select(S.visible.indexOf(S.selected))}
