@@ -258,7 +258,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.2
+   NEW ALBANY DATA REVIEW - Version 6.3
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -279,6 +279,12 @@ const CFG = {
   monthOnly: ['No Workforce Data'],
   // Top-level layer group shown by each section (other two section groups are hidden).
   sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
+  // First-visit zoom targets. Listed layers are combined (outermost bounds, all features,
+  // ignoring the month filter). A section with no entry zooms to its whole group.
+  sectionExtentLayers: {
+    workforce: ['Construction Workforce by Site per Month'],
+    network: ['Closures', 'Detours']
+  },
   // Accepted status values per category (case, spaces and punctuation ignored).
   // Coded-value domains are decoded, so either the code or its description can match.
   statuses: {
@@ -806,24 +812,50 @@ function applySectionDefaults(section) {
     if (group) group.visible = key === section;
   }
 }
+async function layerExtent(layer, proj) {
+  await layer.load?.();
+  let e = null;
+  // Query all features, ignoring the month filter, so the extent is "all time".
+  if (typeof layer.queryExtent === 'function') {
+    try {
+      const q = layer.createQuery ? layer.createQuery() : {};
+      q.where = '1=1';
+      const r = await layer.queryExtent(q);
+      if (r?.count && r.extent) e = r.extent;
+    } catch (err) { console.warn(`Extent query failed for "${layer.title}"; using full extent.`, err); }
+  }
+  if (!e) e = layer.fullExtent || null;
+  if (!e || !isFinite(e.xmin)) return null;
+  if (!e.spatialReference.equals(S.view.spatialReference)) e = proj.project(e, S.view.spatialReference);
+  return e || null;
+}
 async function zoomToSection(section) {
-  const group = sectionGroup(section);
-  if (!group || S.userMoved) return;
-  const layers = [];
-  const visit = l => { if (l.layers) l.layers.forEach(visit); else layers.push(l); };
-  visit(group);
-  await Promise.allSettled(layers.map(l => l.load?.()));
-  let extent = null;
+  if (S.userMoved) return;
+  const named = CFG.sectionExtentLayers[section];
+  let layers = [];
+  if (named) {
+    for (const title of named) {
+      const l = findLayer(S.items, title);
+      if (l) layers.push(l); else console.warn(`Extent layer "${title}" was not found for ${section}.`);
+    }
+    if (!layers.length) note(`Extent layer(s) ${named.map(t => '"' + t + '"').join(', ')} not found; map view left unchanged.`, true);
+  } else {
+    const group = sectionGroup(section);
+    if (!group) return;
+    const visit = l => { if (l.layers) l.layers.forEach(visit); else layers.push(l); };
+    visit(group);
+  }
+  if (!layers.length) return;
   const proj = await new Promise(res => require(['esri/geometry/projection'], res));
   await proj.load();
-  for (const l of layers) {
-    let e = l.fullExtent;
-    if (!e || !isFinite(e.xmin) || e.width === 0 && e.height === 0 && l.geometryType !== 'point') continue;
-    if (!e.spatialReference.equals(S.view.spatialReference)) e = proj.project(e, S.view.spatialReference);
+  let extent = null;
+  for (const e of await Promise.all(layers.map(l => layerExtent(l, proj).catch(() => null)))) {
     if (e) extent = extent ? extent.union(e) : e.clone();
   }
   if (!extent) return;
-  try { await S.view.goTo(extent.expand(1.2), { duration: 600 }); }
+  // A single point/very small area: keep a sensible minimum zoom.
+  const target = extent.width === 0 && extent.height === 0 ? { target: extent.center, zoom: 16 } : extent.expand(1.2);
+  try { await S.view.goTo(target, { duration: 600 }); }
   catch (e) { if (e?.name !== 'AbortError') console.warn(e); }
 }
 function enterSection(section) {
