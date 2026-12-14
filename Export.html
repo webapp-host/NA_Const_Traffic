@@ -120,7 +120,11 @@ const CFG = {
   client: 'wgqNY2ScbZlriBhT',
   callback: 'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',
   layers: { construction: 'Construction Workforce by Site per Month', permanent: 'Permanent Workforce', future: 'Future Construction Site' },
-  statuses: { construction: 'In Construction', permanent: 'Completed', future: 'Future Construction' },
+  statuses: {
+    construction: ['In Construction', 'Under Construction', 'Construction'],
+    permanent: ['Complete', 'Completed', 'Permanent', 'Operational'],
+    future: ['Future Construction', 'Future']
+  },
   site: 'site_id', month: 'month_start', count: 'point_count', status: 'status'
 };
 const TYPES = ['construction', 'permanent', 'future'];
@@ -236,10 +240,17 @@ async function queryRows(layer, where) {
   }
   return out;
 }
-function ingest(rows, type) {
-  const wanted = norm(CFG.statuses[type]);
+const statusKey = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function statusDecoder(layer) {
+  const field = (layer?.fields || []).find(f => f.name.toLowerCase() === CFG.status.toLowerCase());
+  const codes = new Map();
+  if (field?.domain?.type === 'coded-value') for (const cv of field.domain.codedValues || []) codes.set(String(cv.code), cv.name);
+  return raw => { const t = codes.get(String(raw)); return t != null ? [raw, t] : [raw]; };
+}
+function ingest(rows, type, decode = raw => [raw]) {
+  const accepted = CFG.statuses[type].map(statusKey);
   for (const a of rows) {
-    if (norm(a[CFG.status]) !== wanted) continue;
+    if (!decode(a[CFG.status]).some(v => accepted.includes(statusKey(v)))) continue;
     const m = key(a[CFG.month]), site = String(a[CFG.site] ?? '').trim();
     if (!m || !site) continue;
     if (!byMonth[type].has(m)) byMonth[type].set(m, new Map());
@@ -264,7 +275,7 @@ async function loadFallback() {
       const layer = findLayer(all, CFG.layers[t]);
       if (!layer) { if (t !== 'future') throw Error('Layer not found: ' + CFG.layers[t]); continue; }
       await layer.load();
-      ingest(await queryRows(layer, layer.definitionExpression || '1=1'), t);
+      ingest(await queryRows(layer, layer.definitionExpression || '1=1'), t, statusDecoder(layer));
     }
     source = 'loaded with your ArcGIS sign-in';
     setReady();

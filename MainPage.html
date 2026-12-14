@@ -69,6 +69,9 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .swatch.gray{background:#969696}
 .swatch.hatch{background:repeating-linear-gradient(45deg,#4a4a4a 0 2px,#e6e1d6 2px 5px)}
 .nodata{color:#8a98a6;font-style:italic;font-weight:normal}
+.row.zoomable{cursor:pointer;border-radius:5px;padding-left:4px;padding-right:4px}
+.row.zoomable:hover{background:#eef5ff}
+.row.zoomed{background:#dcebff;outline:1px solid #16569c}
 .totalrow{font-weight:bold;border-top:2px solid #b7c7d7}
 .footnote{font-size:11px;color:#7a8a99;margin-top:5px}
 
@@ -127,7 +130,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         <!-- 1. Workforce Summary (range, totals, and the month slider that drives everything) -->
         <div class="card">
           <h3>Workforce Summary</h3>
-          <p class="muted">Select a reporting range and month. The month controls the map and every table below.</p>
+          <p class="muted">Select a reporting range and month. The month controls the map and every table below. Click any site in a table to zoom to it.</p>
           <div id="status" class="status" role="status">Checking ArcGIS sign-in&hellip;</div>
           <div class="filters">
             <label>Range
@@ -236,10 +239,12 @@ const CFG = {
     permanent: 'Permanent Workforce',
     future: 'Future Construction Site'
   },
+  // Accepted status values per category (case, spaces and punctuation ignored).
+  // Coded-value domains are decoded, so either the code or its description can match.
   statuses: {
-    construction: 'In Construction',
-    permanent: 'Completed',
-    future: 'Future Construction'
+    construction: ['In Construction', 'Under Construction', 'Construction'],
+    permanent: ['Complete', 'Completed', 'Permanent', 'Operational'],
+    future: ['Future Construction', 'Future']
   },
   site: 'site_id',
   month: 'month_start',
@@ -256,7 +261,7 @@ const S = {
   colors: new Map(),
   months: [], visible: [], selected: null,
   layers: {}, base: {}, allLayers: [],
-  timer: null, loaded: false, view: null,
+  timer: null, loaded: false, view: null, highlight: null, zoomed: null,
   exportWindow: null, exportId: null
 };
 
@@ -352,6 +357,29 @@ function colorFor(site) {
   return S.colors.get(site);
 }
 
+
+/* ---------- status matching (tolerant of spelling and coded-value domains) ---------- */
+const statusKey = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function statusDecoder(layer) {
+  const field = (layer?.fields || []).find(f => f.name.toLowerCase() === CFG.status.toLowerCase());
+  const domain = field?.domain;
+  const codes = new Map();
+  if (domain?.type === 'coded-value') for (const cv of domain.codedValues || []) codes.set(String(cv.code), cv.name);
+  return raw => {
+    const text = codes.get(String(raw));
+    return text != null ? [raw, text] : [raw];
+  };
+}
+function matchesStatus(values, type) {
+  const accepted = CFG.statuses[type].map(statusKey);
+  return values.some(v => accepted.includes(statusKey(v)));
+}
+const SEEN = { construction: new Map(), permanent: new Map(), future: new Map() };
+function describeSeen(type) {
+  const list = [...SEEN[type]].map(([v, n]) => `"${v}" (${n})`);
+  return list.length ? list.join(', ') : 'no records returned';
+}
+
 /* ---------- data loading ---------- */
 async function queryLayer(layer, where) {
   const ids = await layer.queryObjectIds({ where: where || '1=1' });
@@ -366,11 +394,15 @@ async function queryLayer(layer, where) {
   }
   return rows;
 }
-function ingest(rows, type) {
-  const wanted = norm(CFG.statuses[type]);
+function ingest(rows, type, decode = raw => [raw]) {
   const target = S.byMonth[type];
+  let matched = 0;
   for (const a of rows) {
-    if (norm(a[CFG.status]) !== wanted) continue;
+    const values = decode(a[CFG.status]);
+    const shown = values.at(-1) ?? '(blank)';
+    SEEN[type].set(String(shown), (SEEN[type].get(String(shown)) || 0) + 1);
+    if (!matchesStatus(values, type)) continue;
+    matched++;
     const m = key(a[CFG.month]);
     const site = String(a[CFG.site] ?? '').trim();
     if (!m || !site) continue;
@@ -382,6 +414,7 @@ function ingest(rows, type) {
     const prev = sites.has(site) ? sites.get(site) : null;
     sites.set(site, valid ? (prev || 0) + n : prev); // 0 or null stays No Data
   }
+  return matched;
 }
 function sitesFor(type, m) { return S.byMonth[type].get(m) || new Map(); }
 function total(type, m) {
@@ -496,7 +529,7 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
   if (!sites.size) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = `No ${CFG.statuses[type]} sites for ${fmt(m)}.`;
+    p.textContent = `No ${CFG.statuses[type][0]} sites for ${fmt(m)}.`;
     root.append(p);
   }
   let sum = 0, noData = 0;
@@ -516,6 +549,16 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
     if (n) { val.textContent = n.toLocaleString(); sum += n; }
     else { val.textContent = 'No Data'; val.className = 'nodata'; noData++; }
     row.append(name, val);
+    if (S.layers[type]) {
+      row.classList.add('zoomable');
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+      row.title = `Zoom to ${site}`;
+      row.setAttribute('aria-label', `Zoom map to ${site}`);
+      if (S.zoomed?.type === type && S.zoomed?.site === site) row.classList.add('zoomed');
+      row.addEventListener('click', () => zoomToSite(type, site, row));
+      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoomToSite(type, site, row); } });
+    }
     root.append(row);
   }
   if (showTotal && sites.size) {
@@ -531,6 +574,35 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
       f.textContent = `${noData} site${noData === 1 ? '' : 's'} with No Data excluded from the total.`;
       root.append(f);
     }
+  }
+}
+
+
+/* ---------- click a table row to zoom to that site ---------- */
+function clearHighlight() {
+  S.highlight?.remove();
+  S.highlight = null;
+}
+async function zoomToSite(type, site, rowEl) {
+  const layer = S.layers[type];
+  if (!layer || !S.view) return;
+  try {
+    // The layer already carries the selected-month filter, so this finds that month's polygon.
+    const siteWhere = `${CFG.site} = '${site.replace(/'/g, "''")}'`;
+    const where = layer.definitionExpression ? `(${layer.definitionExpression}) AND ${siteWhere}` : siteWhere;
+    const res = await layer.queryFeatures({ where, returnGeometry: true, outFields: ['*'], outSpatialReference: S.view.spatialReference });
+    if (!res.features.length) { note(`${site} has no polygon on the map for ${fmt(S.selected)}.`, true); return; }
+    if (!layer.visible) layer.visible = true;
+    clearHighlight();
+    const layerView = await S.view.whenLayerView(layer);
+    S.highlight = layerView.highlight(res.features);
+    S.zoomed = { type, site };
+    document.querySelectorAll('.row.zoomed').forEach(r => r.classList.remove('zoomed'));
+    rowEl?.classList.add('zoomed');
+    await S.view.goTo({ target: res.features }, { duration: 700 });
+    if (S.view.zoom > 17) await S.view.goTo({ zoom: 17 }, { duration: 300 });
+  } catch (e) {
+    if (e?.name !== 'AbortError') { console.error(e); note('Unable to zoom to ' + site + ': ' + (e.message || e), true); }
   }
 }
 
@@ -560,6 +632,9 @@ function select(i) {
   }
   $('chart').children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
+  if (S.highlight) clearHighlight();
+  const keepZoom = S.zoomed && sitesFor(S.zoomed.type, m).has(S.zoomed.site) ? S.zoomed : null;
+  S.zoomed = keepZoom;
   renderTable('constructionRows', 'construction', m, { swatch: (el, s) => { el.style.backgroundColor = colorFor(s); }, showTotal: true });
   renderTable('permanentRows', 'permanent', m, { swatch: el => el.classList.add('gray'), showTotal: true });
   renderTable('futureRows', 'future', m, { swatch: el => el.classList.add('hatch'), showTotal: false });
@@ -569,6 +644,18 @@ function select(i) {
     if (!layer) continue;
     layer.definitionExpression = S.base[type] ? `(${S.base[type]}) AND (${whereMonth(m)})` : whereMonth(m);
   }
+  // Re-highlight the zoomed site for the new month without moving the map.
+  if (keepZoom) reHighlight(keepZoom);
+}
+async function reHighlight({ type, site }) {
+  try {
+    const layer = S.layers[type];
+    const siteWhere = `${CFG.site} = '${site.replace(/'/g, "''")}'`;
+    const res = await layer.queryFeatures({ where: `(${layer.definitionExpression}) AND ${siteWhere}`, returnGeometry: false, outFields: [layer.objectIdField] });
+    const lv = await S.view.whenLayerView(layer);
+    clearHighlight();
+    if (res.features.length) S.highlight = lv.highlight(res.features);
+  } catch (e) { console.warn(e); }
 }
 
 /* ---------- controls ---------- */
@@ -732,7 +819,12 @@ require([
         console.warn('Construction layer is not symbolized by unique values; fallback chart colors will be used.');
       }
 
-      for (const t of present) ingest(await queryLayer(S.layers[t], S.base[t]), t);
+      const warnings = [];
+      for (const t of present) {
+        const matched = ingest(await queryLayer(S.layers[t], S.base[t]), t, statusDecoder(S.layers[t]));
+        console.info(`"${S.layers[t].title}" status values: ${describeSeen(t)}; matched ${matched}.`);
+        if (!matched) warnings.push(`No records in "${S.layers[t].title}" matched ${CFG.statuses[t].map(v => '"' + v + '"').join(' / ')}. Status values found: ${describeSeen(t)}.`);
+      }
 
       setupRange();
       buildLayerList();
@@ -740,7 +832,8 @@ require([
       saveSession();
       $('openExport').disabled = false;
       $('auth').classList.add('hidden');
-      if (!S.layers.future) note(`Loaded. Note: "${CFG.layers.future}" was not found, so the Future section is empty.`);
+      if (!S.layers.future) warnings.push(`"${CFG.layers.future}" was not found, so the Future section is empty.`);
+      if (warnings.length) note(warnings.join('\n'), true);
       else $('status').classList.add('hidden');
     } catch (e) {
       console.error(e);
