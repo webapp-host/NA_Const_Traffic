@@ -1,25 +1,564 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New Albany | Export Center</title><script src="https://js.arcgis.com/4.34/"></script><style>
-*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#234361;font:15px Arial,sans-serif}.card{max-width:760px;margin:30px auto;padding:26px;background:white;border-radius:13px;box-shadow:0 8px 25px #15385b18}h1{margin:0;color:#16569c;font-size:25px}h2{font-size:17px;margin:23px 0 10px}.subtitle,.muted{font-size:12px;color:#62788d;line-height:1.5}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.meta div{background:#f1f6fb;padding:11px;border-radius:7px}.meta strong{display:block;margin-top:5px}.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.option{display:flex;gap:10px;padding:12px;border:1px solid #dce5ee;border-radius:7px;align-items:start}.option small{display:block;color:#667d92;line-height:1.4;margin-top:4px}.option input,.layerrow input{accent-color:#16569c}.layerlist{max-height:190px;overflow:auto;border:1px solid #dce5ee;border-radius:7px;padding:8px}.layerrow{display:block;padding:6px;font-size:12px}.btn{background:#15569c;color:white;border:0;border-radius:8px;padding:12px 17px;cursor:pointer;font-weight:bold;margin:14px 8px 0 0}.btn.secondary{background:white;color:#15569c;border:1px solid #aabdd1}.btn:disabled{opacity:.5;cursor:not-allowed}.status{padding:12px;border-left:3px solid #16569c;background:#edf5ff;font-size:13px;white-space:pre-wrap;margin:15px 0}.status.error{border-color:#b42318;background:#fff1ee}.results{margin-top:14px}.results div{padding:7px 0;border-bottom:1px solid #e4eaf0}.print-layout{display:none}.print-map{max-width:100%;max-height:160mm;object-fit:contain}.print-head{border-bottom:3px solid #16569c;padding-bottom:8px}.print-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}.print-chart{height:100px;display:flex;align-items:end;gap:2px;border-bottom:1px solid #999}.print-col{flex:1;display:flex;flex-direction:column-reverse}.print-seg{width:100%}.print-table{width:100%;border-collapse:collapse;font-size:10px}.print-table td,.print-table th{padding:4px;border-bottom:1px solid #ddd;text-align:left}@media(max-width:650px){.card{margin:10px;padding:16px}.options,.meta{grid-template-columns:1fr}}@media print{@page{size:landscape;margin:12mm}body{background:white}.card{display:none}.print-layout{display:block;color:#243d55;font:12px Arial,sans-serif}.print-page{page-break-after:always}.print-page:last-child{page-break-after:auto}.print-grid{grid-template-columns:1fr 1.3fr}.print-map{width:100%;max-height:165mm}}
-</style></head><body><main class="card"><h1>Export / Print Center</h1><p class="subtitle">New Albany Construction Traffic Review</p><div class="meta"><div>Reporting period<strong id="period">Checking…</strong></div><div>Selected map month<strong id="selected">Checking…</strong></div></div><div id="status" class="status" role="status">Waiting for data from the main application…</div><button id="signin" class="btn secondary" hidden>Sign in to ArcGIS Online</button><h2>Select outputs</h2><div class="options"><label class="option"><input id="excel" type="checkbox" checked><span><strong>Excel workbook</strong><small>Six worksheets, including current map PNG</small></span></label><label class="option"><input id="pdf" type="checkbox" checked><span><strong>Landscape PDF report</strong><small>Map, workforce chart, totals and tables</small></span></label><label class="option"><input id="kmz" type="checkbox"><span><strong>KMZ geographic features</strong><small>Choose eligible map layers below</small></span></label><label class="option"><input id="png" type="checkbox"><span><strong>PNG map image</strong><small>Current map extent, map only</small></span></label></div><div id="kmzOptions" hidden><h2>KMZ layers</h2><p class="muted">Choose feature layers. Selected-month workforce filters are retained. Other layer filters and geometry access depend on service permissions.</p><div id="layerList" class="layerlist"></div></div><button id="generate" class="btn" disabled>Generate Selected Files</button><button id="cancel" class="btn secondary">Cancel</button><div id="results" class="results" aria-live="polite"></div><p class="muted">The PDF uses Edge's Print dialog. Select “Save as PDF.” For multiple downloadable files, the Export Center prepares a ZIP package.</p></main><div id="printLayout" class="print-layout"><div class="print-page"><div class="print-head"><h1>New Albany | Construction Traffic Review</h1><p id="printPeriod"></p></div><h2>Workforce Overview</h2><p id="printTotals"></p><div class="print-grid"><div><h3>Construction workforce by month</h3><div id="printChart" class="print-chart"></div><p id="printMonth"></p></div><div><h3>Map view</h3><img id="printMap" class="print-map" alt="Selected month map snapshot"></div></div></div><div class="print-page"><div class="print-head"><h1>Workforce Details</h1><p id="printDetailsPeriod"></p></div><div class="print-grid"><div><h3>Construction by Site</h3><table id="printConstruction" class="print-table"></table></div><div><h3>Permanent by Site</h3><table id="printPermanent" class="print-table"></table></div></div><p>Source: New Albany ArcGIS Online workforce layers. Selected month as shown in application.</p></div></div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New Albany | Export / Print Center</title>
+<script src="https://js.arcgis.com/4.34/"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;color:#234361;font:15px Arial,sans-serif}
+.card{max-width:780px;margin:30px auto;padding:26px;background:#fff;border-radius:13px;box-shadow:0 8px 25px #15385b18}
+h1{margin:0;color:#16569c;font-size:25px}
+h2{font-size:17px;margin:22px 0 10px}
+.subtitle,.muted{font-size:12px;color:#62788d;line-height:1.5}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.meta div{background:#f1f6fb;padding:11px;border-radius:7px;font-size:13px}
+.meta strong{display:block;margin-top:5px;font-size:15px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.option{display:flex;gap:10px;padding:12px;border:1px solid #dce5ee;border-radius:7px;align-items:flex-start;cursor:pointer}
+.option small{display:block;color:#667d92;line-height:1.4;margin-top:4px}
+.option input,.layerrow input{accent-color:#16569c}
+.layerlist{max-height:190px;overflow:auto;border:1px solid #dce5ee;border-radius:7px;padding:8px}
+.layerrow{display:block;padding:6px;font-size:13px}
+.btn{background:#15569c;color:#fff;border:0;border-radius:8px;padding:12px 17px;cursor:pointer;font-weight:bold;margin:16px 8px 0 0}
+.btn.secondary{background:#fff;color:#15569c;border:1px solid #aabdd1}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:12px;border-left:3px solid #16569c;background:#edf5ff;font-size:13px;white-space:pre-wrap;margin:15px 0}
+.status.error{border-color:#b42318;background:#fff1ee}
+.status.success{border-color:#2e7d32;background:#eef8ef}
+.results div{padding:7px 0;border-bottom:1px solid #e4eaf0;font-size:13px}
+button:focus-visible,input:focus-visible{outline:3px solid #e9a641}
+
+/* Print-only report */
+.print-layout{display:none}
+@media (max-width:650px){.card{margin:10px;padding:16px}.options,.meta{grid-template-columns:1fr}}
+@media print{
+  @page{size:landscape;margin:12mm}
+  body{background:#fff}
+  .card{display:none}
+  .print-layout{display:block;color:#243d55;font:11px Arial,sans-serif}
+  .print-page{page-break-after:always}
+  .print-page:last-child{page-break-after:auto}
+  .print-head{border-bottom:3px solid #16569c;padding-bottom:6px;margin-bottom:10px}
+  .print-head h1{font-size:20px}
+  .print-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}
+  .print-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .totals{display:flex;gap:24px;margin:6px 0 12px}
+  .totals b{display:block;font-size:18px;color:#16569c}
+  .print-chart{height:130px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid #999}
+  .print-col{flex:1;display:flex;flex-direction:column-reverse}
+  .print-seg{width:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-map{width:100%;max-height:150mm;object-fit:contain;border:1px solid #ccc}
+  .print-table{width:100%;border-collapse:collapse;font-size:10px}
+  .print-table th,.print-table td{padding:3px 4px;border-bottom:1px solid #ddd;text-align:left}
+  .print-table td:last-child,.print-table th:last-child{text-align:right}
+  .sw{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Export / Print Center</h1>
+  <p class="subtitle">New Albany Construction Traffic Review</p>
+  <div class="meta">
+    <div>Reporting period<strong id="period">Checking&hellip;</strong></div>
+    <div>Selected map month<strong id="selected">Checking&hellip;</strong></div>
+  </div>
+  <div id="status" class="status" role="status">Waiting for data from the main application&hellip;</div>
+  <button id="signin" type="button" class="btn secondary" hidden>Sign in to ArcGIS Online</button>
+
+  <h2>Select outputs</h2>
+  <div class="options">
+    <label class="option"><input id="excel" type="checkbox" checked><span><strong>Excel workbook</strong><small>Seven worksheets, including the current map image</small></span></label>
+    <label class="option"><input id="pdf" type="checkbox" checked><span><strong>Landscape PDF report</strong><small>Summary, chart, map, and site tables</small></span></label>
+    <label class="option"><input id="kmz" type="checkbox"><span><strong>KMZ geographic features</strong><small>Choose map layers below</small></span></label>
+    <label class="option"><input id="png" type="checkbox"><span><strong>PNG map image</strong><small>Current map extent, map only</small></span></label>
+  </div>
+
+  <div id="kmzOptions" hidden>
+    <h2>KMZ layers</h2>
+    <p class="muted">Visible feature layers from the map. Workforce layers export the selected month only.</p>
+    <div id="layerList" class="layerlist"></div>
+  </div>
+
+  <button id="generate" type="button" class="btn" disabled>Generate Selected Files</button>
+  <button id="cancel" type="button" class="btn secondary">Close</button>
+  <div id="results" class="results" aria-live="polite"></div>
+  <p class="muted">The PDF opens Edge's Print dialog; choose <b>Save as PDF</b>. Multiple downloadable files are packaged in one ZIP.</p>
+</main>
+
+<!-- Report layout used only when printing to PDF -->
+<div id="printLayout" class="print-layout">
+  <div class="print-page">
+    <div class="print-head"><h1>New Albany | Construction Traffic Review</h1><div id="pPeriod"></div></div>
+    <h2>Workforce Overview &mdash; <span id="pMonth"></span></h2>
+    <div class="totals">
+      <div>Construction<b id="pC"></b></div><div>Permanent<b id="pP"></b></div><div>Combined<b id="pT"></b></div>
+    </div>
+    <div class="print-grid">
+      <div><h3>Construction workforce by month</h3><div id="pChart" class="print-chart"></div><div id="pAxis" class="muted"></div></div>
+      <div><h3>Map view</h3><img id="pMap" class="print-map" alt="Map view for selected month"><div id="pMapNote" class="muted"></div></div>
+    </div>
+  </div>
+  <div class="print-page">
+    <div class="print-head"><h1>Workforce Details &mdash; <span id="pMonth2"></span></h1></div>
+    <div class="print-grid3">
+      <div><h3>Construction by Site</h3><table id="pCons" class="print-table"></table></div>
+      <div><h3>Permanent by Site</h3><table id="pPerm" class="print-table"></table></div>
+      <div><h3>Future by Site (info only)</h3><table id="pFut" class="print-table"></table></div>
+    </div>
+    <p class="muted">Source: New Albany ArcGIS Online workforce polygon layers. Status determines category. Sites with a zero or blank point count are shown as No Data and excluded from totals.</p>
+  </div>
+</div>
+
 <script>
-'use strict';const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),CFG={webmap:'88de87d1156d44159493d05a2394e285',client:'wgqNY2ScbZlriBhT',callback:'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',chart:'Monthly_Workforce_Points_Site_Labels-ALL',permanent:'Permanent Workforce per Month',site:'site_id',month:'month_start',count:'point_count'};const valid=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s||'');let first=q.get('start'),last=q.get('end'),selected=q.get('selected'),handoff=q.get('handoff'),ready=false,mapImage=null,source='',layers=[],chartBars=[];const D={construction:new Map(),permanent:new Map(),cs:new Set(),ps:new Set()};
-function note(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}function dateKey(v){if(v==null)return null;const d=new Date(v);return isNaN(d)?null:`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`}function label(m){const [y,n]=m.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,n-1,1)))}function plus(m){const [y,n]=m.split('-').map(Number);return dateKey(Date.UTC(y,n,1))}function months(){const out=[];for(let m=first;m<=last;m=plus(m)){out.push(m);if(out.length>360)throw Error('Range exceeds 30 years')}return out}function sorted(s){return [...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}function val(map,m,s){return map.get(m+'|'+s)}function total(map,sites,m){let sum=0;for(const s of sites)sum+=val(map,m,s)||0;return sum}
-function setupData(p){if(!p||p.start!==first||p.end!==last||p.selected!==selected||!Array.isArray(p.construction)||!Array.isArray(p.permanent))throw Error('Reporting range mismatch');D.construction=new Map(p.construction);D.permanent=new Map(p.permanent);D.cs=new Set([...D.construction.keys()].map(k=>k.split('|').slice(1).join('|')));D.ps=new Set([...D.permanent.keys()].map(k=>k.split('|').slice(1).join('|')));layers=Array.isArray(p.visibleLayers)?p.visibleLayers:[];chartBars=Array.isArray(p.chartBars)?p.chartBars:[];renderLayerChoices();ready=true;$('generate').disabled=false;$('signin').hidden=true;note(`Ready (${source}). ${mapImage?'Current map snapshot received.':'Map snapshot unavailable.'}`)}
-function renderLayerChoices(){const root=$('layerList');root.replaceChildren();if(!layers.length){root.textContent='No eligible visible feature layers were provided.';return}for(const [i,l] of layers.entries()){const row=document.createElement('label');row.className='layerrow';const box=document.createElement('input');box.type='checkbox';box.value=i;box.checked=!!l.isWorkforce;const text=document.createElement('span');text.textContent=' '+l.title;row.append(box,text);root.append(row)}}$('kmz').addEventListener('change',()=>$('kmzOptions').hidden=!$('kmz').checked);$('cancel').addEventListener('click',()=>window.close());
-window.addEventListener('message',e=>{if(e.origin!=='https://webapp-host.github.io'||e.source!==window.opener||e.data?.type!=='NA_EXPORT_DATA'||e.data.id!==handoff)return;try{source='main application, no second sign-in';mapImage=e.data.mapImage||null;setupData(e.data.payload)}catch(err){note('Handoff failed: '+(err.message||err),true)}});function request(){if(!handoff||!window.opener)return;try{window.opener.postMessage({type:'NA_EXPORT_READY',id:handoff},'https://webapp-host.github.io')}catch(e){console.warn(e)}}
-// Minimal ZIP and XLSX package implementation: no blocked external spreadsheet CDN.
-const enc=new TextEncoder(),crcTable=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return t})();function crc32(data){let c=0xFFFFFFFF;for(const x of data)c=crcTable[(c^x)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}function u16(n){return[n&255,n>>>8&255]}function u32(n){return[n&255,n>>>8&255,n>>>16&255,n>>>24&255]}function zip(entries,type='application/zip'){const parts=[],central=[];let offset=0;for(const [path,raw] of entries){const name=enc.encode(path),data=typeof raw==='string'?enc.encode(raw):raw,crc=crc32(data);const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);parts.push(local,data);central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]));offset+=local.length+data.length}const len=central.reduce((a,b)=>a+b.length,0);parts.push(...central,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(entries.length),...u16(entries.length),...u32(len),...u32(offset),...u16(0)]));return new Blob(parts,{type})}function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}function col(n){let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
-function sheetXml(rows,widths){const data=rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>{if(v==null)return '';const a=col(j)+(i+1),style=i===0?1:typeof v==='number'?2:0;return typeof v==='number'?`<c r="${a}" s="${style}"><v>${v}</v></c>`:`<c r="${a}" s="${style}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`}).join('')}</row>`).join('');const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join(''),ref=`A1:${col(rows[0].length-1)}${rows.length}`;return `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${ref}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${data}</sheetData><autoFilter ref="${ref}"/></worksheet>`}
-const STYLES=`<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16569C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
-function pngBytes(src){if(!src?.startsWith('data:image/png;base64,'))return null;return Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))}
-function workbook(sheets){const png=pngBytes(mapImage),hasImage=!!png;const content=`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasImage?'<Default Extension="png" ContentType="image/png"/>':''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${hasImage?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}</Types>`;const entries=[['[Content_Types].xml',content],['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],['xl/styles.xml',STYLES]];sheets.forEach((s,i)=>{let xml=sheetXml(s.rows,s.widths);if(hasImage&&i===sheets.length-1)xml=xml.replace('</worksheet>','<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/></worksheet>');entries.push([`xl/worksheets/sheet${i+1}.xml`,xml])});if(hasImage){const index=sheets.length;entries.push([`xl/worksheets/_rels/sheet${index}.xml.rels`,'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>']);entries.push(['xl/drawings/drawing1.xml',`<?xml version="1.0" encoding="UTF-8"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>8</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="10000000" cy="6000000"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="Current map view"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`]);entries.push(['xl/drawings/_rels/drawing1.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>']);entries.push(['xl/media/image1.png',png])}return zip(entries,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
-function makeExcel(){const m=months(),sheets=[],push=(name,rows,widths)=>sheets.push({name,rows,widths});push('Monthly Summary',[['Month','Construction','Permanent','Combined'],...m.map(x=>{const c=total(D.construction,D.cs,x),p=total(D.permanent,D.ps,x);return[label(x),c,p,c+p]})],[24,20,20,20]);function details(map,sites){const rows=[['Month','Site ID','Workforce']];for(const x of m)for(const s of sorted(sites)){const n=val(map,x,s);if(n!==undefined)rows.push([label(x),s,n])}return rows}push('Construction by Site',details(D.construction,D.cs),[24,22,18]);push('Permanent by Site',details(D.permanent,D.ps),[24,22,18]);const chosen=[['Category','Month','Site ID','Workforce']];for(const [cat,map,sites] of [['Construction',D.construction,D.cs],['Permanent',D.permanent,D.ps]])for(const s of sorted(sites)){const n=val(map,selected,s);if(n!==undefined)chosen.push([cat,label(selected),s,n])}push('Selected Month',chosen,[20,24,22,18]);const summary=[['Category','Site ID','Peak Workforce','Peak Month','Total Across Range','Months With Data']];for(const [cat,map,sites] of [['Construction',D.construction,D.cs],['Permanent',D.permanent,D.ps]])for(const s of sorted(sites)){const available=m.filter(x=>val(map,x,s)!==undefined);if(!available.length)continue;const peak=available.reduce((a,b)=>val(map,b,s)>val(map,a,s)?b:a);summary.push([cat,s,val(map,peak,s),label(peak),available.reduce((n,x)=>n+val(map,x,s),0),available.length])}push('Site Summary',summary,[20,22,20,24,24,22]);const c=total(D.construction,D.cs,selected),p=total(D.permanent,D.ps,selected);push('Map View',[['New Albany Construction Traffic Review',''],['Reporting Period',label(first)+' through '+label(last)],['Map Month',label(selected)],['Construction Workforce',c],['Permanent Workforce',p],['Combined Workforce',c+p],['Map image',mapImage?'Embedded below':'Unavailable'],['','']],[30,32]);return workbook(sheets)}
-function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}function result(text){const el=document.createElement('div');el.textContent=text;$('results').append(el)}
-function buildPrint(){const c=total(D.construction,D.cs,selected),p=total(D.permanent,D.ps,selected);$('printPeriod').textContent=label(first)+' through '+label(last);$('printDetailsPeriod').textContent='Map month: '+label(selected);$('printMonth').textContent='Map month: '+label(selected);$('printTotals').textContent=`Selected month: ${label(selected)} | Construction: ${c.toLocaleString()} | Permanent: ${p.toLocaleString()} | Combined: ${(c+p).toLocaleString()}`;$('printMap').src=mapImage||'';const root=$('printChart');root.replaceChildren();const max=Math.max(1,...chartBars.map(b=>b.sites.reduce((n,s)=>n+s.count,0)));for(const b of chartBars){const bar=document.createElement('div');bar.className='print-col';bar.style.height=(b.sites.reduce((n,s)=>n+s.count,0)/max*100)+'%';for(const site of b.sites){if(site.count<=0)continue;const seg=document.createElement('div');seg.className='print-seg';seg.style.height=(site.count/b.sites.reduce((n,s)=>n+s.count,0)*100)+'%';seg.style.background=site.color;bar.append(seg)}root.append(bar)}function makeTable(id,map,sites){const el=$(id);el.replaceChildren();const head=document.createElement('tr');for(const t of ['Site','Workforce']){const th=document.createElement('th');th.textContent=t;head.append(th)}el.append(head);for(const s of sorted(sites)){const n=val(map,selected,s);if(n===undefined)continue;const row=document.createElement('tr');for(const t of [s,n.toLocaleString()]){const td=document.createElement('td');td.textContent=t;row.append(td)}el.append(row)}}makeTable('printConstruction',D.construction,D.cs);makeTable('printPermanent',D.permanent,D.ps)}
-async function makeKmz(){const selectedLayers=[...$('layerList').querySelectorAll('input:checked')].map(x=>layers[Number(x.value)]);if(!selectedLayers.length)throw Error('Choose at least one KMZ layer');if(!window.require)throw Error('ArcGIS SDK unavailable for KMZ feature queries');const FeatureLayer=await new Promise((resolve,reject)=>require(['esri/layers/FeatureLayer'],resolve,reject));const placemarks=[];let count=0;for(const info of selectedLayers){if(!info.url)continue;const layer=new FeatureLayer({url:info.url});await layer.load();const ids=await layer.queryObjectIds({where:info.definitionExpression||'1=1'});for(let i=0;i<(ids||[]).length;i+=100){const res=await layer.queryFeatures({objectIds:ids.slice(i,i+100),outFields:['*'],outSpatialReference:{wkid:4326},returnGeometry:true});for(const f of res.features){const g=f.geometry;if(!g)continue;let geometry='';const coordinates=pts=>pts.map(pt=>`${pt[0]},${pt[1]},0`).join(' ');if(g.type==='point')geometry=`<Point><coordinates>${g.longitude??g.x},${g.latitude??g.y},0</coordinates></Point>`;else if(g.type==='polyline')geometry='<MultiGeometry>'+g.paths.map(p=>`<LineString><coordinates>${coordinates(p)}</coordinates></LineString>`).join('')+'</MultiGeometry>';else if(g.type==='polygon')geometry='<MultiGeometry>'+g.rings.map(r=>`<Polygon><outerBoundaryIs><LinearRing><coordinates>${coordinates(r)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`).join('')+'</MultiGeometry>';if(!geometry)continue;const attrs=Object.entries(f.attributes||{}).map(([k,v])=>`<Data name="${esc(k)}"><value>${esc(v)}</value></Data>`).join('');placemarks.push(`<Placemark><name>${esc(info.title)} ${esc(f.attributes?.site_id||'')}</name><ExtendedData>${attrs}</ExtendedData>${geometry}</Placemark>`);count++}}}const kml=`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>New Albany ${esc(label(selected))}</name>${placemarks.join('')}</Document></kml>`;return {blob:zip([['doc.kml',kml]]),count}}
-async function generate(){if(!ready)return;const formats=['excel','pdf','kmz','png'].filter(x=>$(x).checked);if(!formats.length){note('Select at least one output.',true);return}$('generate').disabled=true;$('results').replaceChildren();const files=[];let printRequested=false;for(const f of formats){try{note('Generating '+f.toUpperCase()+'…');if(f==='excel'){files.push(['New_Albany_Workforce_'+first+'_to_'+last+'.xlsx',new Uint8Array(await makeExcel().arrayBuffer())]);result('✓ Excel workbook prepared with Map View worksheet')}if(f==='png'){const bytes=pngBytes(mapImage);if(!bytes)throw Error('Map snapshot unavailable');files.push(['New_Albany_Map_'+selected+'.png',bytes]);result('✓ PNG map prepared')}if(f==='kmz'){const kmz=await makeKmz();files.push(['New_Albany_Features_'+selected+'.kmz',new Uint8Array(await kmz.blob.arrayBuffer())]);result('✓ KMZ prepared ('+kmz.count+' features)')}if(f==='pdf'){buildPrint();printRequested=true;result('✓ PDF report staged for Edge Print / Save as PDF')}}catch(e){console.error(f,e);result('✗ '+f.toUpperCase()+': '+(e.message||e))}}if(files.length===1)downloadBlob(new Blob([files[0][1]]),files[0][0]);else if(files.length>1)downloadBlob(zip(files),'New_Albany_Exports_'+selected+'.zip');if(printRequested){note('Files prepared. Edge Print will open for the landscape PDF. Select Save as PDF.');setTimeout(()=>window.print(),350)}else note(files.length?'Download requested. Check your Downloads folder.':'No downloadable files were generated.',!files.length);$('generate').disabled=false}
-$('generate').addEventListener('click',generate);
-function walk(c,out=[]){c.forEach(l=>{out.push(l);if(l.layers)walk(l.layers,out)});return out}function find(ls,title){return ls.find(l=>String(l.title||'').trim().toLowerCase()===title.toLowerCase())}async function rows(layer,where){const ids=await layer.queryObjectIds({where:where||'1=1'}),out=[];for(let i=0;i<(ids||[]).length;i+=150){const r=await layer.queryFeatures({objectIds:ids.slice(i,i+150),outFields:[CFG.site,CFG.month,CFG.count],returnGeometry:false});out.push(...r.features.map(f=>f.attributes))}return out}function ingest(rows,map,sites){for(const a of rows){const m=dateKey(a[CFG.month]),s=String(a[CFG.site]??'').trim(),n=Number(a[CFG.count]);if(!m||!s||!Number.isFinite(n))continue;sites.add(s);const k=m+'|'+s;map.set(k,(map.get(k)||0)+n)}}
-function fallback(){if(ready)return;note('Checking existing ArcGIS OAuth session…');require(['esri/WebMap','esri/identity/OAuthInfo','esri/identity/IdentityManager'],function(WebMap,OAuthInfo,esriId){const oauth=new OAuthInfo({appId:CFG.client,portalUrl:'https://www.arcgis.com',popup:true,popupCallbackUrl:CFG.callback,flowType:'auto'});esriId.registerOAuthInfos([oauth]);try{const saved=JSON.parse(localStorage.getItem('NA_DataReview_OAuth_'+CFG.client)||'null');if(saved?.appId===CFG.client&&Date.now()-saved.savedAt<12*3600000&&saved.identity?.credentials?.some(c=>Number(c.expires)>Date.now()+60000))esriId.initialize(saved.identity)}catch(e){}async function load(){try{const map=new WebMap({portalItem:{id:CFG.webmap}});await map.load();const ls=walk(map.layers),chart=find(ls,CFG.chart),perm=find(ls,CFG.permanent);if(!chart||!perm)throw Error('Required workforce layers not found');await Promise.all([chart.load(),perm.load()]);ingest(await rows(chart,'1=1'),D.construction,D.cs);ingest(await rows(perm,perm.definitionExpression||'1=1'),D.permanent,D.ps);source='ArcGIS OAuth';ready=true;$('generate').disabled=false;$('signin').hidden=true;note('Workforce data ready. Map image and KMZ layer choices require opening Export from the main application.')}catch(e){note('Unable to load data: '+(e.message||e),true)}}$('signin').addEventListener('click',async()=>{try{await esriId.getCredential('https://www.arcgis.com/sharing');$('signin').hidden=true;await load()}catch(e){note('Sign-in incomplete: '+(e.message||e),true)}});esriId.checkSignInStatus('https://www.arcgis.com/sharing').then(load,()=>{note('ArcGIS sign-in required because the main page handoff was unavailable.');$('signin').hidden=false})})}
-if(!valid(first)||!valid(last)||first>last||!valid(selected)||selected<first||selected>last){note('Invalid reporting period. Open Export from the main application.',true)}else{try{months();$('period').textContent=label(first)+' through '+label(last);$('selected').textContent=label(selected);request();const timer=setInterval(()=>{if(ready){clearInterval(timer);return}request()},700);setTimeout(()=>{clearInterval(timer);fallback()},5000)}catch(e){note(e.message,true)}}
-</script></body></html>
+'use strict';
+
+const CFG = {
+  webmap: '88de87d1156d44159493d05a2394e285',
+  client: 'wgqNY2ScbZlriBhT',
+  callback: 'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',
+  layers: { construction: 'Construction Workforce by Site per Month', permanent: 'Permanent Workforce per Month', future: 'Future Construction Site' },
+  statuses: { construction: 'In Construction', permanent: 'Completed', future: 'Future Construction' },
+  site: 'site_id', month: 'month_start', count: 'point_count', status: 'status'
+};
+const TYPES = ['construction', 'permanent', 'future'];
+const LABELS = { construction: 'Construction', permanent: 'Permanent', future: 'Future' };
+
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const validMonth = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
+const first = q.get('start'), last = q.get('end'), selected = q.get('selected'), handoff = q.get('handoff');
+
+let ready = false, mapImage = null, source = '', kmzLayers = [];
+const byMonth = { construction: new Map(), permanent: new Map(), future: new Map() };
+const colors = new Map();
+
+/* ---------- utilities ---------- */
+function note(text, kind = '') {
+  const el = $('status');
+  el.textContent = text;
+  el.classList.toggle('error', kind === 'error');
+  el.classList.toggle('success', kind === 'success');
+}
+function key(v) { if (v == null) return null; const d = new Date(v); return isNaN(d) ? null : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; }
+function label(m, short = false) { const [y, n] = m.split('-').map(Number); return new Intl.DateTimeFormat('en-US', { month: short ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, n - 1, 1))); }
+function plus(m) { const [y, n] = m.split('-').map(Number); return key(Date.UTC(y, n, 1)); }
+function months() { const out = []; for (let m = first; m <= last; m = plus(m)) { out.push(m); if (out.length > 360) throw Error('Range exceeds 30 years'); } return out; }
+const sortSites = arr => [...arr].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+const norm = s => String(s ?? '').trim().toLowerCase();
+function sitesFor(type, m) { return byMonth[type].get(m) || new Map(); }
+function total(type, m) { let s = 0; for (const v of sitesFor(type, m).values()) if (v) s += v; return s; }
+function cell(n) { return n ? n : 'No Data'; }
+function colorFor(site) { return colors.get(site) || '#888888'; }
+
+/* ---------- data from main application ---------- */
+function acceptPayload(p) {
+  if (!p || p.start !== first || p.end !== last || p.selected !== selected || !p.data) throw Error('Export data did not match the selected reporting period.');
+  for (const t of TYPES) byMonth[t] = new Map((p.data[t] || []).map(([m, sites]) => [m, new Map(sites)]));
+  for (const [s, c] of p.colors || []) colors.set(s, c);
+  kmzLayers = Array.isArray(p.visibleLayers) ? p.visibleLayers : [];
+  renderLayerChoices();
+  setReady();
+}
+function setReady() {
+  ready = true;
+  $('generate').disabled = false;
+  $('signin').hidden = true;
+  note(`Ready (${source}). ${mapImage ? 'Current map image received.' : 'Map image not available; Excel, PDF and PNG will omit it.'}`);
+}
+function renderLayerChoices() {
+  const root = $('layerList');
+  root.replaceChildren();
+  if (!kmzLayers.length) { root.textContent = 'Open Export from the main application to choose map layers.'; return; }
+  kmzLayers.forEach((l, i) => {
+    const row = document.createElement('label');
+    row.className = 'layerrow';
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.value = i; box.checked = !!l.isWorkforce;
+    row.append(box, document.createTextNode(' ' + l.title));
+    root.append(row);
+  });
+}
+$('kmz').addEventListener('change', () => { $('kmzOptions').hidden = !$('kmz').checked; });
+$('cancel').addEventListener('click', () => window.close());
+
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== window.opener) return;
+  if (e.data?.type !== 'NA_EXPORT_DATA' || e.data.id !== handoff) return;
+  try {
+    source = 'shared from main application, no second sign-in';
+    mapImage = e.data.mapImage || null;
+    acceptPayload(e.data.payload);
+  } catch (err) { note('Data handoff failed: ' + (err.message || err), 'error'); }
+});
+function requestHandoff() {
+  if (!handoff || !window.opener) return;
+  try { window.opener.postMessage({ type: 'NA_EXPORT_READY', id: handoff }, location.origin); } catch (e) { console.warn(e); }
+}
+
+/* ---------- ArcGIS session (fallback data load and KMZ queries) ---------- */
+let arcgisPromise = null;
+function arcgis() {
+  if (!arcgisPromise) {
+    arcgisPromise = new Promise((resolve, reject) => {
+      require(['esri/WebMap', 'esri/layers/FeatureLayer', 'esri/identity/OAuthInfo', 'esri/identity/IdentityManager'],
+        (WebMap, FeatureLayer, OAuthInfo, esriId) => {
+          esriId.registerOAuthInfos([new OAuthInfo({ appId: CFG.client, portalUrl: 'https://www.arcgis.com', popup: true, popupCallbackUrl: CFG.callback, flowType: 'auto' })]);
+          try {
+            const saved = JSON.parse(localStorage.getItem('NA_DataReview_OAuth_' + CFG.client) || 'null');
+            if (saved?.appId === CFG.client && Date.now() - saved.savedAt < 12 * 3600000 &&
+                saved.identity?.credentials?.some(c => Number(c.expires) > Date.now() + 60000)) {
+              esriId.initialize(saved.identity);
+            }
+          } catch (e) { console.warn('Saved session unavailable', e); }
+          resolve({ WebMap, FeatureLayer, esriId });
+        }, reject);
+    });
+  }
+  return arcgisPromise;
+}
+async function ensureSignedIn() {
+  const { esriId } = await arcgis();
+  try { await esriId.checkSignInStatus('https://www.arcgis.com/sharing'); }
+  catch { await esriId.getCredential('https://www.arcgis.com/sharing'); }
+}
+
+function walk(c, out = []) { c.forEach(l => { out.push(l); if (l.layers) walk(l.layers, out); }); return out; }
+function findLayer(list, title) { return list.find(l => String(l.title || '').trim().toLowerCase() === title.toLowerCase()); }
+async function queryRows(layer, where) {
+  const ids = await layer.queryObjectIds({ where: where || '1=1' });
+  const out = [];
+  for (let i = 0; i < (ids || []).length; i += 150) {
+    const r = await layer.queryFeatures({ objectIds: ids.slice(i, i + 150), outFields: [CFG.site, CFG.month, CFG.count, CFG.status], returnGeometry: false });
+    out.push(...r.features.map(f => f.attributes));
+  }
+  return out;
+}
+function ingest(rows, type) {
+  const wanted = norm(CFG.statuses[type]);
+  for (const a of rows) {
+    if (norm(a[CFG.status]) !== wanted) continue;
+    const m = key(a[CFG.month]), site = String(a[CFG.site] ?? '').trim();
+    if (!m || !site) continue;
+    if (!byMonth[type].has(m)) byMonth[type].set(m, new Map());
+    const sites = byMonth[type].get(m), raw = a[CFG.count], n = Number(raw);
+    const valid = raw != null && raw !== '' && Number.isFinite(n) && n > 0;
+    const prev = sites.has(site) ? sites.get(site) : null;
+    sites.set(site, valid ? (prev || 0) + n : prev);
+  }
+}
+async function loadFallback() {
+  if (ready) return;
+  try {
+    note('Main-page handoff unavailable. Checking your existing ArcGIS session\u2026');
+    const { WebMap, esriId } = await arcgis();
+    try { await esriId.checkSignInStatus('https://www.arcgis.com/sharing'); }
+    catch { note('ArcGIS sign-in is required because the main-page handoff was unavailable.', 'error'); $('signin').hidden = false; return; }
+    note('Loading workforce records\u2026');
+    const map = new WebMap({ portalItem: { id: CFG.webmap } });
+    await map.load();
+    const all = walk(map.layers);
+    for (const t of TYPES) {
+      const layer = findLayer(all, CFG.layers[t]);
+      if (!layer) { if (t !== 'future') throw Error('Layer not found: ' + CFG.layers[t]); continue; }
+      await layer.load();
+      ingest(await queryRows(layer, layer.definitionExpression || '1=1'), t);
+    }
+    source = 'loaded with your ArcGIS sign-in';
+    setReady();
+  } catch (e) { console.error(e); note('Unable to load workforce data: ' + (e.message || e), 'error'); }
+}
+$('signin').addEventListener('click', async () => {
+  try { await ensureSignedIn(); $('signin').hidden = true; await loadFallback(); }
+  catch (e) { note('Sign-in incomplete: ' + (e.message || e), 'error'); }
+});
+
+/* ---------- ZIP writer (stored entries) ---------- */
+const enc = new TextEncoder();
+const CRC = (() => { const t = []; for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (const x of d) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+const u16 = n => [n & 255, n >>> 8 & 255];
+const u32 = n => [n & 255, n >>> 8 & 255, n >>> 16 & 255, n >>> 24 & 255];
+function zip(entries, type = 'application/zip') {
+  const parts = [], central = [];
+  let offset = 0;
+  for (const [path, raw] of entries) {
+    const name = enc.encode(path), data = typeof raw === 'string' ? enc.encode(raw) : raw, crc = crc32(data);
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...name]);
+    parts.push(local, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...name]));
+    offset += local.length + data.length;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0);
+  parts.push(...central, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(size), ...u32(offset), ...u16(0)]));
+  return new Blob(parts, { type });
+}
+
+/* ---------- XLSX writer with embedded PNG ---------- */
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+function col(n) { let s = ''; for (n++; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; }
+function sheetXml(sheet, drawing) {
+  const { rows, widths, header = true } = sheet;
+  const width = Math.max(...rows.map(r => r.length), 1);
+  const data = rows.map((r, i) => `<row r="${i + 1}">` + r.map((v, j) => {
+    if (v == null || v === '') return '';
+    const ref = col(j) + (i + 1);
+    const style = header && i === 0 ? 1 : typeof v === 'number' ? 2 : 0;
+    return typeof v === 'number'
+      ? `<c r="${ref}" s="${style}"><v>${v}</v></c>`
+      : `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  const ref = `A1:${col(width - 1)}${rows.length}`;
+  const pane = header ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '';
+  const filter = header && rows.length > 1 ? `<autoFilter ref="${ref}"/>` : '';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="${ref}"/>${pane}<cols>${cols}</cols><sheetData>${data}</sheetData>${filter}${drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
+}
+const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16569C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>';
+function pngBytes(src) {
+  if (!src || !src.startsWith('data:image/png;base64,')) return null;
+  return Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0));
+}
+function pngSize(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { w: v.getUint32(16), h: v.getUint32(20) };
+}
+function workbook(sheets, imageSheetIndex) {
+  const png = pngBytes(mapImage);
+  const hasImage = !!png && imageSheetIndex >= 0;
+  const entries = [];
+  entries.push(['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasImage ? '<Default Extension="png" ContentType="image/png"/>' : ''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${hasImage ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>`]);
+  entries.push(['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+  entries.push(['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`]);
+  entries.push(['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+  entries.push(['xl/styles.xml', STYLES]);
+  sheets.forEach((s, i) => entries.push([`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s, hasImage && i === imageSheetIndex)]));
+  if (hasImage) {
+    const { w, h } = pngSize(png);
+    const cx = 900 * 9525, cy = Math.round(900 * (h / w)) * 9525; // 900 px wide, aspect preserved
+    entries.push([`xl/worksheets/_rels/sheet${imageSheetIndex + 1}.xml.rels`, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>']);
+    entries.push(['xl/drawings/drawing1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>9</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Map view"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`]);
+    entries.push(['xl/drawings/_rels/drawing1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>']);
+    entries.push(['xl/media/image1.png', png]);
+  }
+  return zip(entries, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+function makeExcel() {
+  const range = months(), sheets = [];
+  const push = (name, rows, widths, header = true) => sheets.push({ name, rows, widths, header });
+
+  // 1. Monthly Summary: construction + permanent only (future excluded by design)
+  push('Monthly Summary', [['Month', 'Construction', 'Permanent', 'Combined'],
+    ...range.map(m => { const c = total('construction', m), p = total('permanent', m); return [label(m), c, p, c + p]; })], [22, 18, 18, 18]);
+
+  // 2-4. Site detail by category; every polygon row kept, No Data shown as text
+  const detail = type => {
+    const rows = [['Month', 'Site ID', 'Workforce']];
+    for (const m of range) for (const s of sortSites(sitesFor(type, m).keys())) rows.push([label(m), s, cell(sitesFor(type, m).get(s))]);
+    return rows;
+  };
+  push('Construction by Site', detail('construction'), [22, 20, 16]);
+  push('Permanent by Site', detail('permanent'), [22, 20, 16]);
+  push('Future by Site', detail('future'), [22, 20, 16]);
+
+  // 5. Selected month across all three categories
+  const chosen = [['Category', 'Month', 'Site ID', 'Workforce']];
+  for (const t of TYPES) for (const s of sortSites(sitesFor(t, selected).keys())) chosen.push([LABELS[t], label(selected), s, cell(sitesFor(t, selected).get(s))]);
+  push('Selected Month', chosen, [16, 22, 20, 16]);
+
+  // 6. Site Summary for construction and permanent
+  const summary = [['Category', 'Site ID', 'Peak Workforce', 'Peak Month', 'Total Across Range', 'Months With Data']];
+  for (const t of ['construction', 'permanent']) {
+    const sites = new Set(range.flatMap(m => [...sitesFor(t, m).keys()]));
+    for (const s of sortSites(sites)) {
+      const withData = range.filter(m => sitesFor(t, m).get(s));
+      if (!withData.length) { summary.push([LABELS[t], s, 'No Data', '', '', 0]); continue; }
+      const peak = withData.reduce((a, b) => sitesFor(t, b).get(s) > sitesFor(t, a).get(s) ? b : a);
+      summary.push([LABELS[t], s, sitesFor(t, peak).get(s), label(peak), withData.reduce((n, m) => n + sitesFor(t, m).get(s), 0), withData.length]);
+    }
+  }
+  push('Site Summary', summary, [16, 20, 18, 22, 20, 18]);
+
+  // 7. Map View
+  const c = total('construction', selected), p = total('permanent', selected);
+  push('Map View', [
+    ['New Albany Construction Traffic Review'],
+    ['Reporting Period', `${label(first)} through ${label(last)}`],
+    ['Map Month', label(selected)],
+    ['Construction Workforce', c],
+    ['Permanent Workforce', p],
+    ['Combined Workforce', c + p],
+    ['Future Workforce', 'Information only; see Future by Site'],
+    ['Map Image', mapImage ? 'Shown below' : 'Unavailable for this export']
+  ], [26, 40], false);
+
+  return workbook(sheets, sheets.length - 1);
+}
+
+/* ---------- PDF report (browser print) ---------- */
+function buildPrint() {
+  const c = total('construction', selected), p = total('permanent', selected);
+  $('pPeriod').textContent = `Reporting period: ${label(first)} through ${label(last)}`;
+  $('pMonth').textContent = label(selected);
+  $('pMonth2').textContent = label(selected);
+  $('pC').textContent = c.toLocaleString();
+  $('pP').textContent = p.toLocaleString();
+  $('pT').textContent = (c + p).toLocaleString();
+  if (mapImage) { $('pMap').src = mapImage; $('pMap').hidden = false; $('pMapNote').textContent = ''; }
+  else { $('pMap').hidden = true; $('pMapNote').textContent = 'Map image unavailable for this export.'; }
+
+  const range = months(), chart = $('pChart');
+  chart.replaceChildren();
+  const max = Math.max(1, ...range.map(m => total('construction', m)));
+  for (const m of range) {
+    const sum = total('construction', m), bar = document.createElement('div');
+    bar.className = 'print-col';
+    bar.style.height = (sum / max * 100) + '%';
+    if (m === selected) bar.style.outline = '1.5px solid #16569c';
+    const sites = sitesFor('construction', m);
+    for (const s of sortSites(sites.keys())) {
+      const n = sites.get(s);
+      if (!n) continue;
+      const seg = document.createElement('div');
+      seg.className = 'print-seg';
+      seg.style.height = (n / sum * 100) + '%';
+      seg.style.background = colorFor(s);
+      bar.append(seg);
+    }
+    chart.append(bar);
+  }
+  $('pAxis').textContent = `${label(range[0], true)} \u2013 ${label(range.at(-1), true)} | Peak: ${max.toLocaleString()}`;
+
+  const table = (id, type, swatch, withTotal) => {
+    const el = $(id), sites = sitesFor(type, selected);
+    el.replaceChildren();
+    el.insertAdjacentHTML('beforeend', '<tr><th>Site</th><th>Workforce</th></tr>');
+    let sum = 0;
+    for (const s of sortSites(sites.keys())) {
+      const n = sites.get(s), tr = document.createElement('tr');
+      const td1 = document.createElement('td'), td2 = document.createElement('td');
+      const sw = document.createElement('span');
+      sw.className = 'sw';
+      sw.style.background = swatch(s);
+      td1.append(sw, document.createTextNode(s));
+      td2.textContent = n ? n.toLocaleString() : 'No Data';
+      if (n) sum += n;
+      tr.append(td1, td2);
+      el.append(tr);
+    }
+    if (!sites.size) el.insertAdjacentHTML('beforeend', '<tr><td colspan="2">No sites for this month.</td></tr>');
+    else if (withTotal) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<th>Total</th><th></th>';
+      tr.lastChild.textContent = sum.toLocaleString();
+      el.append(tr);
+    }
+  };
+  table('pCons', 'construction', colorFor, true);
+  table('pPerm', 'permanent', () => '#969696', true);
+  table('pFut', 'future', () => 'repeating-linear-gradient(45deg,#4a4a4a 0 2px,#e6e1d6 2px 4px)', false);
+}
+
+/* ---------- KMZ ---------- */
+async function makeKmz() {
+  const chosen = [...$('layerList').querySelectorAll('input:checked')].map(x => kmzLayers[Number(x.value)]);
+  if (!chosen.length) throw Error('Choose at least one KMZ layer.');
+  await ensureSignedIn();
+  const { FeatureLayer } = await arcgis();
+  const folders = [];
+  let count = 0;
+  const coords = pts => pts.map(p => `${p[0]},${p[1]},0`).join(' ');
+  for (const info of chosen) {
+    if (!info.url) continue;
+    const layer = new FeatureLayer({ url: info.url, ...(info.layerId != null ? { layerId: info.layerId } : {}) });
+    await layer.load();
+    const ids = await layer.queryObjectIds({ where: info.definitionExpression || '1=1' });
+    const marks = [];
+    for (let i = 0; i < (ids || []).length; i += 100) {
+      const res = await layer.queryFeatures({ objectIds: ids.slice(i, i + 100), outFields: ['*'], outSpatialReference: { wkid: 4326 }, returnGeometry: true });
+      for (const f of res.features) {
+        const g = f.geometry;
+        if (!g) continue;
+        let geom = '';
+        if (g.type === 'point') geom = `<Point><coordinates>${g.x},${g.y},0</coordinates></Point>`;
+        else if (g.type === 'polyline') geom = '<MultiGeometry>' + g.paths.map(p => `<LineString><coordinates>${coords(p)}</coordinates></LineString>`).join('') + '</MultiGeometry>';
+        else if (g.type === 'polygon') geom = '<MultiGeometry>' + g.rings.map(r => `<Polygon><outerBoundaryIs><LinearRing><coordinates>${coords(r)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`).join('') + '</MultiGeometry>';
+        if (!geom) continue;
+        const a = f.attributes || {};
+        const ext = Object.entries(a).map(([k, v]) => `<Data name="${esc(k)}"><value>${esc(v)}</value></Data>`).join('');
+        marks.push(`<Placemark><name>${esc(a[CFG.site] ?? a.OBJECTID ?? '')}</name><ExtendedData>${ext}</ExtendedData>${geom}</Placemark>`);
+        count++;
+      }
+    }
+    folders.push(`<Folder><name>${esc(info.title)}</name>${marks.join('')}</Folder>`);
+  }
+  const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>New Albany - ${esc(label(selected))}</name>${folders.join('')}</Document></kml>`;
+  return { bytes: new Uint8Array(await zip([['doc.kml', kml]]).arrayBuffer()), count };
+}
+
+/* ---------- generate ---------- */
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function result(text) { const d = document.createElement('div'); d.textContent = text; $('results').append(d); }
+
+async function generate() {
+  if (!ready) return;
+  const formats = ['excel', 'pdf', 'kmz', 'png'].filter(f => $(f).checked);
+  if (!formats.length) { note('Select at least one output.', 'error'); return; }
+  $('generate').disabled = true;
+  $('results').replaceChildren();
+  const files = [];
+  let wantPdf = false, failures = 0;
+  for (const f of formats) {
+    try {
+      note(`Generating ${f.toUpperCase()}\u2026`);
+      if (f === 'excel') { files.push([`New_Albany_Workforce_${first}_to_${last}.xlsx`, new Uint8Array(await makeExcel().arrayBuffer())]); result('\u2713 Excel workbook (7 worksheets)' + (mapImage ? ' with map image' : ', map image unavailable')); }
+      if (f === 'png') { const b = pngBytes(mapImage); if (!b) throw Error('Map image unavailable'); files.push([`New_Albany_Map_${selected}.png`, b]); result('\u2713 PNG map image'); }
+      if (f === 'kmz') { const k = await makeKmz(); files.push([`New_Albany_Features_${selected}.kmz`, k.bytes]); result(`\u2713 KMZ (${k.count} features)`); }
+      if (f === 'pdf') { buildPrint(); wantPdf = true; result('\u2713 PDF report staged for Print \u2192 Save as PDF'); }
+    } catch (e) { failures++; console.error(f, e); result(`\u2717 ${f.toUpperCase()}: ${e.message || e}`); }
+  }
+  if (files.length === 1) download(new Blob([files[0][1]]), files[0][0]);
+  else if (files.length > 1) download(zip(files), `New_Albany_Exports_${selected}.zip`);
+
+  if (wantPdf) {
+    note('Downloads requested. The Print dialog will open for the PDF; choose Save as PDF.', 'success');
+    setTimeout(() => window.print(), 400);
+  } else if (files.length && !failures) {
+    // Single-purpose export finished: confirm, then close after 3 seconds.
+    let n = 3;
+    note(`Export complete. Check your Downloads folder. Closing in ${n} seconds\u2026`, 'success');
+    const t = setInterval(() => {
+      n--;
+      if (n > 0) { note(`Export complete. Check your Downloads folder. Closing in ${n} seconds\u2026`, 'success'); return; }
+      clearInterval(t);
+      window.close();
+      setTimeout(() => note('Export complete. Your browser blocked automatic closing; you can close this tab.', 'success'), 500);
+    }, 1000);
+  } else {
+    note(files.length ? 'Some outputs failed. See the results below.' : 'No files were generated.', 'error');
+  }
+  $('generate').disabled = false;
+}
+$('generate').addEventListener('click', generate);
+
+/* ---------- start ---------- */
+if (!validMonth(first) || !validMonth(last) || first > last || !validMonth(selected) || selected < first || selected > last) {
+  note('Invalid reporting period. Open Export / Print from the main application.', 'error');
+} else {
+  $('period').textContent = `${label(first)} through ${label(last)}`;
+  $('selected').textContent = label(selected);
+  requestHandoff();
+  const ping = setInterval(() => { if (ready) { clearInterval(ping); return; } requestHandoff(); }, 700);
+  setTimeout(() => { clearInterval(ping); if (!ready) loadFallback(); }, 5000);
+}
+</script>
+</body>
+</html>

@@ -1,64 +1,771 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New Albany | Construction Traffic Review</title><link rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/light/main.css"><script src="https://js.arcgis.com/4.34/"></script><style>
-*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;color:#253e55;background:#edf2f7}button,select,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#123f73;color:white;gap:15px}.top h1{font-size:19px;margin:0}.top small{display:block;font-size:11px;opacity:.8;margin-top:4px}.top button,.primary{background:#fff;color:#154e87;border:0;border-radius:7px;padding:10px 16px;font-weight:bold}.app{display:flex;height:calc(100dvh - 64px);min-height:450px}.side{width:410px;min-width:310px;display:flex;flex-direction:column;background:white;border-right:1px solid #cdd9e5}.side-head{padding:16px 16px 7px}.side-head h2{font-size:20px;color:#16569c;text-align:center;margin:0 0 12px}.tabs{display:flex;gap:5px}.tabs button{flex:1;border:0;border-radius:20px;padding:9px;background:#e7ebf0}.tabs button.active{background:#16569c;color:white}.content{padding:15px;overflow:auto;flex:1}h3{font-size:15px;color:#16569c;margin:17px 0 8px}.muted{font-size:12px;color:#64798c;line-height:1.5}.status{padding:9px;border-left:3px solid #16569c;background:#eef5ff;font-size:12px;white-space:pre-wrap}.status.error{border-color:#ba312a;background:#fff1ee}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.filters label{font-size:11px;color:#536b80;display:flex;flex-direction:column;gap:5px}.filters select,.filters input{padding:7px;border:1px solid #b7c8da;border-radius:5px;max-width:175px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px solid #e2e8ef;padding:12px 0;margin:12px 0}.summary span{display:block;font-size:10px;color:#63758b;text-transform:uppercase}.summary strong{font-size:20px;color:#16569c}.chartbox{border:1px solid #dbe3ed;border-radius:8px;padding:10px}.scroll{overflow-x:auto}.chart{height:210px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #c9d6e3;padding:14px 2px 0}.bar{flex:1;min-width:18px;height:100%;padding:0 1px;display:flex;flex-direction:column;justify-content:flex-end;background:transparent;border:0}.bar.active{background:#e6f1ff;outline:2px solid #16569c}.stack{width:100%;display:flex;flex-direction:column-reverse;overflow:hidden}.segment{width:100%;flex-shrink:0}.axis,.rangeends{display:flex;justify-content:space-between;font-size:11px;color:#687f93;padding-top:7px}.range{width:100%;accent-color:#16569c;margin:12px 0}.controls{display:flex;align-items:center;justify-content:center;gap:9px}.btn{border:1px solid #b8c9dc;background:white;border-radius:7px;color:#15569c;padding:8px 11px}.pill{background:#e6f1ff;border-radius:18px;padding:7px 10px;font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf0f4;padding:7px 0;font-size:12px}.name{display:flex;align-items:center;gap:8px}.swatch{width:13px;height:13px;border-radius:2px}.totalrow{font-weight:bold;border-top:2px solid #b7c7d7}.mapwrap{flex:1;min-width:0;position:relative}#mapView{height:100%;width:100%}.mapbadge{position:absolute;top:15px;left:55px;z-index:2;background:#fffe;padding:9px;border-radius:7px;box-shadow:0 2px 8px #0002;pointer-events:none}.map-panel{position:absolute;z-index:10;right:14px;top:14px;width:min(310px,calc(100% - 28px));max-height:65%;overflow:auto;background:white;border-radius:9px;box-shadow:0 5px 24px #0003}.map-panel summary{cursor:pointer;padding:12px 15px;font-weight:bold;color:#15569c}.map-panel .inner{padding:0 12px 12px}.map-panel .layer-row{display:flex;gap:8px;align-items:center;padding:7px;border-bottom:1px solid #e9edf1;font-size:12px}.map-panel .layer-row input{accent-color:#16569c}.legend-panel{top:auto;bottom:16px;max-height:45%}.auth{position:fixed;inset:0;z-index:1000;background:#102a44b9;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px)}.dialog{background:white;border-radius:13px;padding:28px;text-align:center;max-width:420px}.dialog h2{color:#16569c}.dialog .primary{background:#16569c;color:white}.tip{position:fixed;z-index:100;background:#173b5b;color:white;padding:8px;border-radius:6px;pointer-events:none;white-space:pre-line}.map-panel button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e9a641}@media(max-width:800px){.top{padding:0 10px}.top h1{font-size:15px}.app{height:auto;flex-direction:column}.side{width:100%;min-width:0}.mapwrap{height:58vh;min-height:390px;flex:none}}
-</style></head><body><header class="top"><div><h1>New Albany | Construction Traffic Review</h1><small>Data Review • GIS and workforce analysis</small></div><button id="openExport" disabled>Export / Print ▸</button></header><div class="app"><aside class="side"><div class="side-head"><h2>Data Review</h2><div class="tabs"><button class="active" data-tab="workforce">Workforce</button><button data-tab="traffic">Traffic</button><button data-tab="network">Network</button></div></div><div class="content"><section id="workforce"><h3>Construction Workforce by Site</h3><p class="muted">Select a reporting range, then click a chart column to update the map.</p><div id="status" class="status" role="status">Checking ArcGIS sign-in…</div><div class="filters"><label>Range<select id="rangeMode"><option value="next">Next 12 Months</option><option value="year">Calendar Year</option><option value="all">All Data</option><option value="custom">Custom Range</option></select></label><label id="yearWrap" class="hidden">Year<select id="yearSelect"></select></label><label id="fromWrap" class="hidden">From<input id="fromMonth" type="month"></label><label id="toWrap" class="hidden">Through<input id="toMonth" type="month"></label></div><div><strong>Map showing: <span id="currentMonth">Loading…</span></strong></div><div class="summary"><div><span>Construction</span><strong id="constructionTotal">—</strong></div><div><span>Permanent</span><strong id="permanentTotal">—</strong></div><div><span>Combined</span><strong id="combinedTotal">—</strong></div></div><div class="chartbox"><div class="scroll"><div id="chart" class="chart"></div><div id="axis" class="axis"></div></div><div id="peak" class="muted"></div></div><div class="rangeends"><span id="rangeStart"></span><span id="rangeEnd"></span></div><input id="slider" class="range" type="range" min="0" max="0" value="0" disabled aria-label="Selected month"><div class="controls"><button id="prev" class="btn">◀</button><button id="play" class="btn">▶ Play</button><span id="pill" class="pill">—</span><button id="next" class="btn">▶</button></div><h3>Construction Workforce by Site</h3><div id="constructionRows"></div><h3>Permanent Workforce by Site</h3><div id="permanentRows"></div></section><section id="traffic" class="hidden"><h3>Traffic</h3><p class="muted">Reserved for future traffic analysis.</p></section><section id="network" class="hidden"><h3>Network</h3><p class="muted">Reserved for roadway network analysis.</p></section></div></aside><main class="mapwrap"><div id="mapView"></div><div class="mapbadge">Workforce map: <strong id="mapMonth">Loading…</strong></div><details class="map-panel" id="layersPanel"><summary>☷ Layers</summary><div class="inner" id="layerControls"></div></details><details class="map-panel legend-panel" id="legendPanel"><summary>▤ Legend</summary><div class="inner" id="legendContent"></div></details></main></div><div id="tooltip" class="tip hidden"></div><div id="auth" class="auth hidden" role="dialog" aria-modal="true"><div class="dialog"><h2>ArcGIS Sign-In Required</h2><p>Sign in to access protected New Albany workforce layers.</p><button id="signin" class="primary">Sign in to ArcGIS Online</button></div></div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New Albany | Construction Traffic Review</title>
+<link rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/light/main.css">
+<script src="https://js.arcgis.com/4.34/"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px Arial,sans-serif;color:#253e55;background:#edf2f7}
+button,select,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* Top bar */
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 20px;background:#123f73;color:#fff}
+.top h1{font-size:19px;margin:0}
+.top small{display:block;font-size:11px;opacity:.8;margin-top:4px}
+.top button{background:#fff;color:#154e87;border:0;border-radius:7px;padding:10px 16px;font-weight:bold}
+.top button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Layout */
+.app{display:flex;height:calc(100dvh - 64px);min-height:450px}
+.side{width:420px;min-width:320px;display:flex;flex-direction:column;background:#fff;border-right:1px solid #cdd9e5}
+.side-head{padding:16px 16px 8px}
+.side-head h2{font-size:20px;color:#16569c;text-align:center;margin:0 0 12px}
+.tabs{display:flex;gap:5px}
+.tabs button{flex:1;border:0;border-radius:20px;padding:9px;background:#e7ebf0}
+.tabs button.active{background:#16569c;color:#fff}
+.content{padding:14px 16px 24px;overflow:auto;flex:1}
+
+/* Cards and headings */
+.card{border:1px solid #dbe3ed;border-radius:9px;padding:13px;margin-bottom:14px;background:#fff}
+h3{font-size:15px;color:#16569c;margin:0 0 8px}
+.section-title{margin:18px 0 6px}
+.muted{font-size:12px;color:#64798c;line-height:1.5;margin:0 0 8px}
+.status{padding:9px;margin:8px 0;border-left:3px solid #16569c;background:#eef5ff;font-size:12px;white-space:pre-wrap}
+.status.error{border-color:#ba312a;background:#fff1ee}
+
+/* Summary */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters label{font-size:11px;color:#536b80;display:flex;flex-direction:column;gap:5px}
+.filters select,.filters input{padding:7px;border:1px solid #b7c8da;border-radius:5px;max-width:175px;background:#fff}
+.showing{font-weight:bold;color:#15569c;margin:6px 0}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px solid #e2e8ef;padding:12px 0;margin:10px 0}
+.summary span{display:block;font-size:10px;color:#63758b;text-transform:uppercase;margin-bottom:4px}
+.summary strong{font-size:20px;color:#16569c}
+.timeline{padding-top:4px}
+.rangeends{display:flex;justify-content:space-between;font-size:11px;color:#687f93}
+.range{width:100%;accent-color:#16569c;margin:10px 0}
+.controls{display:flex;align-items:center;justify-content:center;gap:9px}
+.btn{border:1px solid #b8c9dc;background:#fff;border-radius:7px;color:#15569c;padding:8px 11px}
+.pill{background:#e6f1ff;color:#15569c;border-radius:18px;padding:7px 10px;font-size:12px;font-weight:bold}
+
+/* Chart */
+.scroll{overflow-x:auto}
+.chart{height:210px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #c9d6e3;padding:14px 2px 0}
+.bar{flex:1;min-width:18px;height:100%;padding:0 1px;display:flex;flex-direction:column;justify-content:flex-end;background:transparent;border:0}
+.bar.active{background:#e6f1ff;outline:2px solid #16569c}
+.stack{width:100%;display:flex;flex-direction:column-reverse;overflow:hidden;min-height:0}
+.segment{width:100%;flex-shrink:0}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:#687f93;padding-top:7px}
+
+/* Tables */
+.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf0f4;padding:7px 0;font-size:12px}
+.name{display:flex;align-items:center;gap:8px}
+.swatch{width:13px;height:13px;border-radius:2px;flex-shrink:0;border:1px solid #0002}
+.swatch.gray{background:#969696}
+.swatch.hatch{background:repeating-linear-gradient(45deg,#4a4a4a 0 2px,#e6e1d6 2px 5px)}
+.nodata{color:#8a98a6;font-style:italic;font-weight:normal}
+.totalrow{font-weight:bold;border-top:2px solid #b7c7d7}
+.footnote{font-size:11px;color:#7a8a99;margin-top:5px}
+
+/* Map */
+.mapwrap{flex:1;min-width:0;position:relative}
+#mapView{height:100%;width:100%}
+.mapbadge{position:absolute;top:15px;left:55px;z-index:2;background:#fffe;padding:9px 11px;border-radius:7px;box-shadow:0 2px 8px #0002;pointer-events:none;font-size:13px}
+.map-panel{position:absolute;z-index:10;right:14px;top:14px;width:min(310px,calc(100% - 28px));max-height:60%;overflow:auto;background:#fff;border-radius:9px;box-shadow:0 5px 24px #0003}
+.map-panel summary{cursor:pointer;padding:12px 15px;font-weight:bold;color:#15569c}
+.map-panel .inner{padding:0 12px 12px}
+.layer-row{display:flex;gap:8px;align-items:center;padding:7px;border-bottom:1px solid #e9edf1;font-size:12px}
+.layer-row input{accent-color:#16569c}
+.legend-panel{top:auto;bottom:16px;max-height:45%}
+
+/* Sign-in overlay, tooltip */
+.auth{position:fixed;inset:0;z-index:1000;background:#102a44b9;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.dialog{background:#fff;border-radius:13px;padding:28px;text-align:center;max-width:420px;box-shadow:0 20px 60px #0004}
+.dialog h2{color:#16569c;margin-top:0}
+.dialog p{line-height:1.5;color:#526a80}
+.primary{background:#16569c;color:#fff;border:0;border-radius:7px;padding:12px 20px;font-weight:bold}
+.tip{position:fixed;z-index:100;background:#173b5b;color:#fff;padding:8px 10px;border-radius:6px;pointer-events:none;white-space:pre-line;font-size:12px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e9a641;outline-offset:1px}
+
+@media (max-width:800px){
+  .top{padding:0 10px}.top h1{font-size:15px}
+  .app{height:auto;flex-direction:column}
+  .side{width:100%;min-width:0}
+  .content{overflow:visible}
+  .mapwrap{height:58vh;min-height:390px;flex:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>New Albany | Construction Traffic Review</h1>
+    <small>Data Review &bull; GIS and workforce analysis</small>
+  </div>
+  <button id="openExport" type="button" disabled>Export / Print &#9656;</button>
+</header>
+
+<div class="app">
+  <aside class="side">
+    <div class="side-head">
+      <h2>Data Review</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="active" data-tab="workforce">Workforce</button>
+        <button type="button" data-tab="traffic">Traffic</button>
+        <button type="button" data-tab="network">Network</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <section id="workforce">
+
+        <!-- 1. Workforce Summary (range, totals, and the month slider that drives everything) -->
+        <div class="card">
+          <h3>Workforce Summary</h3>
+          <p class="muted">Select a reporting range and month. The month controls the map and every table below.</p>
+          <div id="status" class="status" role="status">Checking ArcGIS sign-in&hellip;</div>
+          <div class="filters">
+            <label>Range
+              <select id="rangeMode">
+                <option value="next">Next 12 Months</option>
+                <option value="year">Calendar Year</option>
+                <option value="all">All Data</option>
+                <option value="custom">Custom Range</option>
+              </select>
+            </label>
+            <label id="yearWrap" class="hidden">Year<select id="yearSelect"></select></label>
+            <label id="fromWrap" class="hidden">From<input id="fromMonth" type="month"></label>
+            <label id="toWrap" class="hidden">Through<input id="toMonth" type="month"></label>
+          </div>
+          <div class="showing">Map showing: <span id="currentMonth">Loading&hellip;</span></div>
+          <div class="summary">
+            <div><span>Construction</span><strong id="constructionTotal">&mdash;</strong></div>
+            <div><span>Permanent</span><strong id="permanentTotal">&mdash;</strong></div>
+            <div><span>Combined</span><strong id="combinedTotal">&mdash;</strong></div>
+          </div>
+          <div class="timeline">
+            <div class="rangeends"><span id="rangeStart"></span><span id="rangeEnd"></span></div>
+            <input id="slider" class="range" type="range" min="0" max="0" value="0" disabled aria-label="Selected month">
+            <div class="controls">
+              <button id="prev" type="button" class="btn" aria-label="Previous month">&#9664;</button>
+              <button id="play" type="button" class="btn">&#9654; Play</button>
+              <span id="pill" class="pill">&mdash;</span>
+              <button id="next" type="button" class="btn" aria-label="Next month">&#9654;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Construction chart -->
+        <div class="card">
+          <h3>Construction Workforce by Month</h3>
+          <div class="scroll">
+            <div id="chart" class="chart" aria-label="Stacked construction workforce by month"></div>
+            <div id="axis" class="axis"></div>
+          </div>
+          <div id="peak" class="muted" style="margin-top:6px"></div>
+        </div>
+
+        <!-- 3. Site tables -->
+        <h3 class="section-title">Construction Workforce by Site</h3>
+        <div id="constructionRows"></div>
+
+        <h3 class="section-title">Permanent Workforce by Site</h3>
+        <div id="permanentRows"></div>
+
+        <h3 class="section-title">Future Workforce by Site</h3>
+        <p class="muted">Information only. Not included in the summary totals.</p>
+        <div id="futureRows"></div>
+      </section>
+
+      <section id="traffic" class="hidden">
+        <h3>Traffic</h3><p class="muted">Reserved for future traffic analysis.</p>
+      </section>
+      <section id="network" class="hidden">
+        <h3>Network</h3><p class="muted">Reserved for roadway network analysis.</p>
+      </section>
+    </div>
+  </aside>
+
+  <main class="mapwrap">
+    <div id="mapView"></div>
+    <div class="mapbadge">Workforce map: <strong id="mapMonth">Loading&hellip;</strong></div>
+    <details class="map-panel" id="layersPanel">
+      <summary>&#9783; Layers</summary>
+      <div class="inner" id="layerControls"></div>
+    </details>
+    <details class="map-panel legend-panel" id="legendPanel" open>
+      <summary>&#9636; Legend</summary>
+      <div class="inner" id="legendContent"></div>
+    </details>
+  </main>
+</div>
+
+<div id="tooltip" class="tip hidden" role="tooltip"></div>
+
+<div id="auth" class="auth hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="dialog">
+    <h2 id="authTitle">ArcGIS Sign-In Required</h2>
+    <p>Sign in with your ArcGIS Online account to view the New Albany workforce map and data.</p>
+    <button id="signin" type="button" class="primary">Sign in to ArcGIS Online</button>
+  </div>
+</div>
+
 <script>
-'use strict';const CFG={webmap:'88de87d1156d44159493d05a2394e285',client:'wgqNY2ScbZlriBhT',callback:'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',chart:'Monthly_Workforce_Points_Site_Labels-ALL',construction:'Construction Workforce by Site per Month',permanent:'Permanent Workforce per Month',site:'site_id',month:'month_start',count:'point_count'};
-const $=id=>document.getElementById(id),S={construction:new Map(),permanent:new Map(),cs:new Set(),ps:new Set(),colors:new Map(),months:[],visible:[],selected:null,layers:{},base:{},timer:null,loaded:false,view:null,allLayers:[],exportWindow:null,exportId:null};const palette=['#d6a34c','#6552d4','#56d76c','#4fc4e2','#e75b98','#365c94','#35824b','#99605b','#d15dd6','#743b83'];const SITE_COLORS={'A&F':'#D9AB53','AWS98':'#5146D8','AWS116':'#6ED7EF','CYR':'#4FE963','MSFT':'#EB589C','QTS1':'#355A89','QTS2':'#327B40','QTS3':'#906D66','TURN':'#DA5DDD','WSTY':'#783F75'};
-function note(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);$('status').classList.remove('hidden')}function key(v){if(v==null)return null;const d=new Date(v);return isNaN(d)?null:`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`}function fmt(k,short=false){const [y,m]=k.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))}function add(k,n){const [y,m]=k.split('-').map(Number);return key(Date.UTC(y,m-1+n,1))}function span(a,b){const r=[];for(let m=a;m<=b;m=add(m,1)){r.push(m);if(r.length>360)throw Error('Range exceeds 30 years')}return r}function now(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}function walk(c,out=[]){c.forEach(l=>{out.push(l);if(l.layers)walk(l.layers,out)});return out}function find(ls,title){return ls.find(l=>String(l.title||'').trim().toLowerCase()===title.toLowerCase())}function sorted(s){return [...s].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}function css(c){
- if(!c)return null;
- let v=null;
- if(typeof c==='string')v=c;
- else if(typeof c.toCss==='function')v=c.toCss();
- else if(Array.isArray(c)){const [r,g,b,a=255]=c;v=`rgba(${r},${g},${b},${a>1?a/255:a})`}
- return v&&CSS.supports('color',v)?v:null;
+'use strict';
+
+/* =========================================================
+   NEW ALBANY DATA REVIEW - Version 4
+   All workforce values come from the polygon layers.
+   Status decides the category:
+     In Construction     -> chart, Construction table, summary
+     Completed           -> Permanent table, summary
+     Future Construction -> Future table (information only)
+   ========================================================= */
+
+const CFG = {
+  webmap: '88de87d1156d44159493d05a2394e285',
+  client: 'wgqNY2ScbZlriBhT',
+  callback: 'https://webapp-host.github.io/NA_Const_Traffic/oauth-callback.html',
+  layers: {
+    construction: 'Construction Workforce by Site per Month',
+    permanent: 'Permanent Workforce per Month',
+    future: 'Future Construction Site'
+  },
+  statuses: {
+    construction: 'In Construction',
+    permanent: 'Completed',
+    future: 'Future Construction'
+  },
+  site: 'site_id',
+  month: 'month_start',
+  count: 'point_count',
+  status: 'status'
+};
+const TYPES = ['construction', 'permanent', 'future'];
+
+const $ = id => document.getElementById(id);
+
+const S = {
+  // byMonth[type]: Map(month -> Map(site -> count|null)); null means No Data
+  byMonth: { construction: new Map(), permanent: new Map(), future: new Map() },
+  colors: new Map(),
+  months: [], visible: [], selected: null,
+  layers: {}, base: {}, allLayers: [],
+  timer: null, loaded: false, view: null,
+  exportWindow: null, exportId: null
+};
+
+const FALLBACK = ['#d6a34c','#6552d4','#56d76c','#4fc4e2','#e75b98','#365c94','#35824b','#99605b','#d15dd6','#743b83'];
+
+/* ---------- utilities ---------- */
+function note(text, error = false) {
+  const el = $('status');
+  el.textContent = text;
+  el.classList.toggle('error', error);
+  el.classList.remove('hidden');
 }
-function isBlack(c){
- if(!c)return false;
- const normalized=c.replace(/\s+/g,'').toLowerCase();
- return /^(#000|#000000|#000000ff|black|rgb\(0,0,0\)|rgba\(0,0,0,(1|1\.0+)\))$/.test(normalized);
+function key(v) {
+  if (v == null) return null;
+  const d = new Date(v);
+  return isNaN(d) ? null : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
-function fillColor(symbol){
- if(!symbol)return null;
- // Prefer actual polygon fill. Do not inspect symbol.outline.color.
- if(symbol.type==='simple-fill')return css(symbol.color);
- const symbolLayers=symbol.symbolLayers?.toArray?.()||[];
- for(const layer of symbolLayers){
-  if(layer.type==='fill'||layer.type==='solid-fill'){
-   const c=css(layer.material?.color)||css(layer.color);
-   if(c)return c;
+function fmt(k, short = false) {
+  const [y, m] = k.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-US', { month: short ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(y, m - 1, 1)));
+}
+function add(k, n) {
+  const [y, m] = k.split('-').map(Number);
+  return key(Date.UTC(y, m - 1 + n, 1));
+}
+function span(a, b) {
+  const out = [];
+  for (let m = a; m <= b; m = add(m, 1)) {
+    out.push(m);
+    if (out.length > 360) throw Error('Date range exceeds 30 years.');
   }
- }
- return css(symbol.color);
+  return out;
 }
-function readColors(layer){
- const r=layer.renderer;
- if(r?.type!=='unique-value')return;
- for(const info of r.uniqueValueInfos||[]){
-  const site=String(info.value??'').trim();
-  if(!site)continue;
-  const actual=fillColor(info.symbol);
-  if(actual&&!isBlack(actual))S.colors.set(site,actual);
- }
+function nowMonth() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
-function color(site){
- const known=SITE_COLORS[site];
- const fromMap=S.colors.get(site);
- // Reject erroneous black values for the known colored sites.
- if(fromMap&&!isBlack(fromMap))return fromMap;
- if(known)return known;
- return fromMap||palette[Math.max(0,sorted(S.cs).indexOf(site))%palette.length];
+function walk(collection, out = []) {
+  collection.forEach(l => { out.push(l); if (l.layers) walk(l.layers, out); });
+  return out;
+}
+function findLayer(list, title) {
+  return list.find(l => String(l.title || '').trim().toLowerCase() === title.toLowerCase());
+}
+function sortSites(arr) {
+  return [...arr].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+const norm = s => String(s ?? '').trim().toLowerCase();
+
+/* ---------- colors read from the construction layer's map symbology ---------- */
+function rgbFromColor(c) {
+  if (!c) return null;
+  if (typeof c.toRgb === 'function') { const [r, g, b] = c.toRgb(); return `rgb(${r},${g},${b})`; }
+  if (Array.isArray(c) && c.length >= 3) return `rgb(${c[0]},${c[1]},${c[2]})`;
+  if (typeof c === 'string' && CSS.supports('color', c)) return c;
+  return null;
+}
+function fillColor(symbol) {
+  if (!symbol) return null;
+  // Simple fill: symbol.color is the FILL; symbol.outline.color is the stroke (ignored).
+  if (symbol.type === 'simple-fill') return rgbFromColor(symbol.color);
+  // CIM symbols (Map Viewer styles): use the first enabled CIMSolidFill, never the stroke.
+  if (symbol.type === 'cim') {
+    const layers = symbol.data?.symbol?.symbolLayers || [];
+    const fill = layers.find(l => l.type === 'CIMSolidFill' && l.enable !== false);
+    return fill ? rgbFromColor(fill.color) : null;
+  }
+  if (symbol.type === 'polygon-3d') {
+    const fill = (symbol.symbolLayers?.toArray?.() || []).find(l => l.type === 'fill');
+    return rgbFromColor(fill?.material?.color);
+  }
+  return null; // picture fills and other types: no single color
+}
+function readColors(layer) {
+  const r = layer?.renderer;
+  if (!r || r.type !== 'unique-value') return 0;
+  const delimiter = r.fieldDelimiter || ', ';
+  let found = 0;
+  for (const info of r.uniqueValueInfos || []) {
+    let site = String(info.value ?? '').trim();
+    if (r.field2 && site.includes(delimiter)) site = site.split(delimiter)[0].trim();
+    const c = fillColor(info.symbol);
+    if (site && c) { S.colors.set(site, c); found++; }
+  }
+  return found;
+}
+function colorFor(site) {
+  if (!S.colors.has(site)) {
+    console.warn(`No map color found for site "${site}". Using a fallback color.`);
+    S.colors.set(site, FALLBACK[S.colors.size % FALLBACK.length]);
+  }
+  return S.colors.get(site);
 }
 
-async function records(layer,where){const ids=await layer.queryObjectIds({where:where||'1=1'});const rows=[];for(let i=0;i<(ids||[]).length;i+=150){const r=await layer.queryFeatures({objectIds:ids.slice(i,i+150),outFields:[CFG.site,CFG.month,CFG.count],returnGeometry:false});rows.push(...r.features.map(f=>f.attributes))}return rows}function ingest(rows,map,sites){for(const a of rows){const m=key(a[CFG.month]),s=String(a[CFG.site]??'').trim(),n=Number(a[CFG.count]);if(!m||!s||!Number.isFinite(n))continue;sites.add(s);const k=m+'|'+s;map.set(k,(map.get(k)||0)+n)}}function value(map,m,s){return map.get(m+'|'+s)}function total(map,sites,m){let n=0;for(const s of sites)n+=value(map,m,s)||0;return n}
-function setup(){const all=[...S.construction.keys(),...S.permanent.keys()].map(k=>k.split('|')[0]).sort();if(!all.length)throw Error('No valid workforce records');S.months=span(all[0],all.at(-1));const years=[...new Set(S.months.map(m=>m.slice(0,4)))];for(const y of years){const o=document.createElement('option');o.value=y;o.textContent=y;$('yearSelect').append(o)}$('yearSelect').value=years.includes(now().slice(0,4))?now().slice(0,4):years[0];$('fromMonth').value=S.months[0];$('toMonth').value=S.months.at(-1);applyRange()}
-function applyRange(){if(!S.months.length)return;const mode=$('rangeMode').value;for(const [id,on] of [['yearWrap',mode==='year'],['fromWrap',mode==='custom'],['toWrap',mode==='custom']])$(id).classList.toggle('hidden',!on);let a,b;if(mode==='next'){a=now();b=add(a,11)}else if(mode==='year'){a=$('yearSelect').value+'-01';b=$('yearSelect').value+'-12'}else if(mode==='custom'){a=$('fromMonth').value;b=$('toMonth').value;if(!a||!b||a>b){note('Choose a valid custom range.',true);return}}else{a=S.months[0];b=S.months.at(-1)}S.visible=span(a,b);if(!S.visible.includes(S.selected))S.selected=S.visible[0];draw();select(S.visible.indexOf(S.selected))}
-function draw(){const root=$('chart');root.replaceChildren();const max=Math.max(1,...S.visible.map(m=>total(S.construction,S.cs,m)));root.style.minWidth=Math.max(300,S.visible.length*28)+'px';for(let i=0;i<S.visible.length;i++){const m=S.visible[i],sum=total(S.construction,S.cs,m),bar=document.createElement('button');bar.type='button';bar.className='bar';bar.dataset.i=i;bar.setAttribute('aria-label',`${fmt(m)}: ${sum.toLocaleString()} construction workers`);bar.addEventListener('click',()=>select(i));const stack=document.createElement('div');stack.className='stack';stack.style.height=(sum/max*100)+'%';for(const site of sorted(S.cs)){const n=value(S.construction,m,site);if(!(n>0))continue;const seg=document.createElement('div');seg.className='segment';seg.style.flex=`0 0 ${n/sum*100}%`;seg.style.backgroundColor=color(site);const text=`${site}\n${fmt(m)}\nWorkforce: ${n.toLocaleString()}\nShare: ${(n/sum*100).toFixed(1)}%`;seg.title=text.replaceAll('\n',' | ');seg.addEventListener('pointermove',e=>{const t=$('tooltip');t.textContent=text;t.classList.remove('hidden');t.style.left=Math.max(0,Math.min(innerWidth-240,e.clientX+14))+'px';t.style.top=Math.max(0,Math.min(innerHeight-115,e.clientY+14))+'px'});seg.addEventListener('pointerleave',()=>$('tooltip').classList.add('hidden'));stack.append(seg)}bar.append(stack);root.append(bar)}$('axis').replaceChildren();for(const m of [...new Set([S.visible[0],S.visible[Math.floor((S.visible.length-1)/2)],S.visible.at(-1)])]){const el=document.createElement('span');el.textContent=fmt(m,true);$('axis').append(el)}$('peak').textContent='Peak construction workforce in range: '+max.toLocaleString();$('slider').max=S.visible.length-1;$('slider').disabled=false;$('rangeStart').textContent=fmt(S.visible[0],true);$('rangeEnd').textContent=fmt(S.visible.at(-1),true)}
-function whereMonth(m){return `${CFG.month} >= TIMESTAMP '${m}-01 00:00:00' AND ${CFG.month} < TIMESTAMP '${add(m,1)}-01 00:00:00'`}function table(id,map,sites,m,positiveOnly){const root=$(id);root.replaceChildren();let sum=0,shown=0;for(const s of sorted(sites)){const n=value(map,m,s);if(n===undefined||(positiveOnly&&n<=0))continue;shown++;sum+=n;const row=document.createElement('div');row.className='row';const name=document.createElement('div');name.className='name';const swatch=document.createElement('span');swatch.className='swatch';swatch.style.backgroundColor=positiveOnly?'#969696':color(s);const text=document.createElement('span');text.textContent=s;name.append(swatch,text);const number=document.createElement('strong');number.textContent=n.toLocaleString();row.append(name,number);root.append(row)}if(!shown){const p=document.createElement('p');p.className='muted';p.textContent='No reported workforce for this month.';root.append(p)}const row=document.createElement('div');row.className='row totalrow';const t=document.createElement('span');t.textContent='Total';const n=document.createElement('strong');n.textContent=sum.toLocaleString();row.append(t,n);root.append(row)}
-function select(i){if(!S.visible.length)return;const n=Math.max(0,Math.min(S.visible.length-1,Number(i)||0)),m=S.visible[n];S.selected=m;$('currentMonth').textContent=fmt(m);$('mapMonth').textContent=fmt(m);$('pill').textContent=fmt(m,true);$('slider').value=n;const c=total(S.construction,S.cs,m),p=total(S.permanent,S.ps,m);$('constructionTotal').textContent=c.toLocaleString();$('permanentTotal').textContent=p.toLocaleString();$('combinedTotal').textContent=(c+p).toLocaleString();for(const bar of $('chart').children){const active=Number(bar.dataset.i)===n;bar.classList.toggle('active',active);bar.setAttribute('aria-pressed',String(active))}$('chart').children[n]?.scrollIntoView({block:'nearest',inline:'nearest'});table('constructionRows',S.construction,S.cs,m,false);table('permanentRows',S.permanent,S.ps,m,true);for(const type of ['construction','permanent']){const l=S.layers[type];if(l)l.definitionExpression=S.base[type]?`(${S.base[type]}) AND (${whereMonth(m)})`:whereMonth(m)}}
-function stop(){if(S.timer)clearInterval(S.timer);S.timer=null;$('play').textContent='▶ Play'}$('slider').addEventListener('input',e=>select(e.target.value));$('prev').addEventListener('click',()=>select(Number($('slider').value)-1));$('next').addEventListener('click',()=>select(Number($('slider').value)+1));$('play').addEventListener('click',()=>{if(S.timer){stop();return}if(!S.visible.length)return;S.timer=setInterval(()=>select((Number($('slider').value)+1)%S.visible.length),1200);$('play').textContent='Ⅱ Pause'});document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});for(const id of ['rangeMode','yearSelect','fromMonth','toMonth'])$(id).addEventListener('change',()=>{stop();applyRange()});for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>{for(const x of document.querySelectorAll('[data-tab]'))x.classList.toggle('active',x===b);for(const id of ['workforce','traffic','network'])$(id).classList.toggle('hidden',id!==b.dataset.tab)});
-function mapControls(){const root=$('layerControls');root.replaceChildren();for(const layer of S.allLayers){if(layer.type==='group')continue;const row=document.createElement('label');row.className='layer-row';const box=document.createElement('input');box.type='checkbox';box.checked=layer.visible;box.addEventListener('change',()=>{layer.visible=box.checked});const text=document.createElement('span');text.textContent=layer.title||layer.id;row.append(box,text);root.append(row)}}
-function exportPayload(){return {start:S.visible[0],end:S.visible.at(-1),selected:S.selected,construction:[...S.construction],permanent:[...S.permanent],visibleLayers:S.allLayers.filter(l=>l.type==='feature'&&l.visible).map(l=>({id:l.id,title:l.title,url:l.url,definitionExpression:l.definitionExpression||'',isWorkforce:[S.layers.construction,S.layers.permanent].includes(l)})),chartBars:S.visible.map(m=>({month:m,sites:sorted(S.cs).map(s=>({site:s,count:value(S.construction,m,s)||0,color:color(s)}))}))}}
-window.addEventListener('message',async e=>{if(e.origin!=='https://webapp-host.github.io'||e.source!==S.exportWindow||e.data?.type!=='NA_EXPORT_READY'||e.data.id!==S.exportId)return;try{note('Capturing current map view…');await new Promise(r=>setTimeout(r,350));const shot=await S.view.takeScreenshot({format:'png',width:Math.min(1500,Math.max(600,S.view.width))});S.exportWindow.postMessage({type:'NA_EXPORT_DATA',id:S.exportId,payload:exportPayload(),mapImage:shot.dataUrl},'https://webapp-host.github.io');$('status').classList.add('hidden')}catch(err){S.exportWindow.postMessage({type:'NA_EXPORT_DATA',id:S.exportId,payload:exportPayload(),mapImage:null,mapError:String(err)},'https://webapp-host.github.io');note('Map capture unavailable; data export can continue.',true)}});
-$('openExport').addEventListener('click',()=>{if(!S.loaded)return;S.exportId=crypto.randomUUID();const url=new URL('Export.html',location.href);for(const [k,v] of [['start',S.visible[0]],['end',S.visible.at(-1)],['selected',S.selected],['handoff',S.exportId]])url.searchParams.set(k,v);S.exportWindow=window.open(url.href,'_blank');if(!S.exportWindow)note('Allow pop-ups to open the Export Center.',true)});
-require(['esri/WebMap','esri/views/MapView','esri/widgets/Home','esri/widgets/Legend','esri/widgets/Expand','esri/identity/OAuthInfo','esri/identity/IdentityManager'],function(WebMap,MapView,Home,Legend,Expand,OAuthInfo,esriId){const oauth=new OAuthInfo({appId:CFG.client,portalUrl:'https://www.arcgis.com',popup:true,popupCallbackUrl:CFG.callback,flowType:'auto'});esriId.registerOAuthInfos([oauth]);const STORE='NA_DataReview_OAuth_'+CFG.client;function restore(){try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved?.appId===CFG.client&&Date.now()-saved.savedAt<12*3600000&&saved.identity?.credentials?.some(c=>Number(c.expires)>Date.now()+60000))esriId.initialize(saved.identity)}catch(e){console.warn(e)}}function save(){try{const identity=esriId.toJSON();if(identity.credentials?.some(c=>Number(c.expires)>Date.now()+60000))localStorage.setItem(STORE,JSON.stringify({appId:CFG.client,savedAt:Date.now(),identity}))}catch(e){console.warn(e)}}restore();async function load(){if(S.loaded)return;try{note('Loading web map and workforce records…');const map=new WebMap({portalItem:{id:CFG.webmap}}),view=new MapView({container:'mapView',map});S.view=view;await view.when();view.ui.add(new Home({view}),'top-left');const legend=new Legend({view,container:'legendContent'});const all=walk(map.layers);S.allLayers=all;const chart=find(all,CFG.chart);S.layers.construction=find(all,CFG.construction);S.layers.permanent=find(all,CFG.permanent);if(!chart||!S.layers.construction||!S.layers.permanent)throw Error('A required workforce layer is missing from the web map.');await Promise.all([chart.load(),S.layers.construction.load(),S.layers.permanent.load()]);for(const type of ['construction','permanent'])S.base[type]=S.layers[type].definitionExpression||'';readColors(S.layers.construction);ingest(await records(chart,'1=1'),S.construction,S.cs);ingest(await records(S.layers.permanent,S.base.permanent||'1=1'),S.permanent,S.ps);setup();mapControls();S.loaded=true;save();$('openExport').disabled=false;$('status').classList.add('hidden');$('auth').classList.add('hidden')}catch(e){console.error(e);note('Unable to load workforce data: '+(e.message||e),true)}}$('signin').addEventListener('click',async()=>{try{$('auth').classList.add('hidden');note('Signing in…');await esriId.getCredential('https://www.arcgis.com/sharing');save();await load()}catch(e){note('Sign-in incomplete: '+(e.message||e),true);$('auth').classList.remove('hidden')}});esriId.checkSignInStatus('https://www.arcgis.com/sharing').then(()=>{save();load()},()=>{note('Sign in to ArcGIS Online to access protected workforce data.');$('auth').classList.remove('hidden')})});
-</script></body></html>
+/* ---------- data loading ---------- */
+async function queryLayer(layer, where) {
+  const ids = await layer.queryObjectIds({ where: where || '1=1' });
+  const rows = [];
+  for (let i = 0; i < (ids || []).length; i += 150) {
+    const r = await layer.queryFeatures({
+      objectIds: ids.slice(i, i + 150),
+      outFields: [CFG.site, CFG.month, CFG.count, CFG.status],
+      returnGeometry: false
+    });
+    rows.push(...r.features.map(f => f.attributes));
+  }
+  return rows;
+}
+function ingest(rows, type) {
+  const wanted = norm(CFG.statuses[type]);
+  const target = S.byMonth[type];
+  for (const a of rows) {
+    if (norm(a[CFG.status]) !== wanted) continue;
+    const m = key(a[CFG.month]);
+    const site = String(a[CFG.site] ?? '').trim();
+    if (!m || !site) continue;
+    if (!target.has(m)) target.set(m, new Map());
+    const sites = target.get(m);
+    const raw = a[CFG.count];
+    const n = Number(raw);
+    const valid = raw !== null && raw !== undefined && raw !== '' && Number.isFinite(n) && n > 0;
+    const prev = sites.has(site) ? sites.get(site) : null;
+    sites.set(site, valid ? (prev || 0) + n : prev); // 0 or null stays No Data
+  }
+}
+function sitesFor(type, m) { return S.byMonth[type].get(m) || new Map(); }
+function total(type, m) {
+  let sum = 0;
+  for (const v of sitesFor(type, m).values()) if (v) sum += v;
+  return sum;
+}
+
+/* ---------- date range ---------- */
+function setupRange() {
+  const all = TYPES.flatMap(t => [...S.byMonth[t].keys()]).sort();
+  if (!all.length) throw Error('No workforce records with a recognized status were found.');
+  S.months = span(all[0], all.at(-1));
+  const years = [...new Set(S.months.map(m => m.slice(0, 4)))];
+  $('yearSelect').replaceChildren();
+  for (const y of years) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    $('yearSelect').append(o);
+  }
+  const thisYear = nowMonth().slice(0, 4);
+  $('yearSelect').value = years.includes(thisYear) ? thisYear : years[0];
+  $('fromMonth').value = S.months[0];
+  $('toMonth').value = S.months.at(-1);
+  applyRange();
+}
+function applyRange() {
+  if (!S.months.length) return;
+  const mode = $('rangeMode').value;
+  $('yearWrap').classList.toggle('hidden', mode !== 'year');
+  $('fromWrap').classList.toggle('hidden', mode !== 'custom');
+  $('toWrap').classList.toggle('hidden', mode !== 'custom');
+  let a, b;
+  if (mode === 'next') { a = nowMonth(); b = add(a, 11); }
+  else if (mode === 'year') { a = $('yearSelect').value + '-01'; b = $('yearSelect').value + '-12'; }
+  else if (mode === 'custom') {
+    a = $('fromMonth').value; b = $('toMonth').value;
+    if (!a || !b || a > b) { note('Choose a valid custom range: the start month must be on or before the end month.', true); return; }
+  } else { a = S.months[0]; b = S.months.at(-1); }
+  S.visible = span(a, b);
+  if (!S.visible.includes(S.selected)) S.selected = S.visible[0];
+  drawChart();
+  select(S.visible.indexOf(S.selected));
+}
+
+/* ---------- chart (In Construction only) ---------- */
+function showTip(e, text) {
+  const t = $('tooltip');
+  t.textContent = text;
+  t.classList.remove('hidden');
+  t.style.left = Math.max(0, Math.min(innerWidth - 240, e.clientX + 14)) + 'px';
+  t.style.top = Math.max(0, Math.min(innerHeight - 115, e.clientY + 14)) + 'px';
+}
+function drawChart() {
+  const root = $('chart');
+  root.replaceChildren();
+  const max = Math.max(1, ...S.visible.map(m => total('construction', m)));
+  root.style.minWidth = Math.max(300, S.visible.length * 28) + 'px';
+  S.visible.forEach((m, i) => {
+    const sum = total('construction', m);
+    const bar = document.createElement('button');
+    bar.type = 'button';
+    bar.className = 'bar';
+    bar.dataset.i = i;
+    bar.setAttribute('aria-label', `${fmt(m)}: ${sum.toLocaleString()} construction workers`);
+    bar.addEventListener('click', () => select(i));
+    const stack = document.createElement('div');
+    stack.className = 'stack';
+    stack.style.height = (sum / max * 100) + '%';
+    const sites = sitesFor('construction', m);
+    for (const site of sortSites(sites.keys())) {
+      const n = sites.get(site);
+      if (!n) continue;
+      const seg = document.createElement('div');
+      seg.className = 'segment';
+      seg.style.flex = `0 0 ${n / sum * 100}%`;
+      seg.style.backgroundColor = colorFor(site);
+      const text = `${site}\n${fmt(m)}\nWorkforce: ${n.toLocaleString()}\nShare: ${(n / sum * 100).toFixed(1)}%`;
+      seg.addEventListener('pointermove', e => showTip(e, text));
+      seg.addEventListener('pointerleave', () => $('tooltip').classList.add('hidden'));
+      stack.append(seg);
+    }
+    bar.append(stack);
+    root.append(bar);
+  });
+  $('axis').replaceChildren();
+  const ticks = [...new Set([S.visible[0], S.visible[Math.floor((S.visible.length - 1) / 2)], S.visible.at(-1)])];
+  for (const m of ticks) {
+    const el = document.createElement('span');
+    el.textContent = fmt(m, true);
+    $('axis').append(el);
+  }
+  $('peak').textContent = 'Peak construction workforce in range: ' + max.toLocaleString();
+  $('slider').max = S.visible.length - 1;
+  $('slider').disabled = false;
+  $('rangeStart').textContent = fmt(S.visible[0], true);
+  $('rangeEnd').textContent = fmt(S.visible.at(-1), true);
+}
+
+/* ---------- site tables ---------- */
+function renderTable(containerId, type, m, { swatch, showTotal }) {
+  const root = $(containerId);
+  root.replaceChildren();
+  const sites = sitesFor(type, m);
+  if (type === 'future' && !S.layers.future) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = `Layer "${CFG.layers.future}" was not found in the web map.`;
+    root.append(p);
+    return;
+  }
+  if (!sites.size) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = `No ${CFG.statuses[type]} sites for ${fmt(m)}.`;
+    root.append(p);
+  }
+  let sum = 0, noData = 0;
+  for (const site of sortSites(sites.keys())) {
+    const n = sites.get(site);
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('div');
+    name.className = 'name';
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    swatch(sw, site);
+    const label = document.createElement('span');
+    label.textContent = site;
+    name.append(sw, label);
+    const val = document.createElement('strong');
+    if (n) { val.textContent = n.toLocaleString(); sum += n; }
+    else { val.textContent = 'No Data'; val.className = 'nodata'; noData++; }
+    row.append(name, val);
+    root.append(row);
+  }
+  if (showTotal && sites.size) {
+    const row = document.createElement('div');
+    row.className = 'row totalrow';
+    const t = document.createElement('span'); t.textContent = 'Total';
+    const v = document.createElement('strong'); v.textContent = sum.toLocaleString();
+    row.append(t, v);
+    root.append(row);
+    if (noData) {
+      const f = document.createElement('div');
+      f.className = 'footnote';
+      f.textContent = `${noData} site${noData === 1 ? '' : 's'} with No Data excluded from the total.`;
+      root.append(f);
+    }
+  }
+}
+
+/* ---------- month selection drives map + all sections ---------- */
+function whereMonth(m) {
+  return `${CFG.month} >= TIMESTAMP '${m}-01 00:00:00' AND ${CFG.month} < TIMESTAMP '${add(m, 1)}-01 00:00:00'`;
+}
+function select(i) {
+  if (!S.visible.length) return;
+  const idx = Math.max(0, Math.min(S.visible.length - 1, Number(i) || 0));
+  const m = S.visible[idx];
+  S.selected = m;
+  $('currentMonth').textContent = fmt(m);
+  $('mapMonth').textContent = fmt(m);
+  $('pill').textContent = fmt(m, true);
+  $('slider').value = idx;
+
+  const c = total('construction', m), p = total('permanent', m);
+  $('constructionTotal').textContent = c.toLocaleString();
+  $('permanentTotal').textContent = p.toLocaleString();
+  $('combinedTotal').textContent = (c + p).toLocaleString();
+
+  for (const bar of $('chart').children) {
+    const on = Number(bar.dataset.i) === idx;
+    bar.classList.toggle('active', on);
+    bar.setAttribute('aria-pressed', String(on));
+  }
+  $('chart').children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+  renderTable('constructionRows', 'construction', m, { swatch: (el, s) => { el.style.backgroundColor = colorFor(s); }, showTotal: true });
+  renderTable('permanentRows', 'permanent', m, { swatch: el => el.classList.add('gray'), showTotal: true });
+  renderTable('futureRows', 'future', m, { swatch: el => el.classList.add('hatch'), showTotal: false });
+
+  for (const type of TYPES) {
+    const layer = S.layers[type];
+    if (!layer) continue;
+    layer.definitionExpression = S.base[type] ? `(${S.base[type]}) AND (${whereMonth(m)})` : whereMonth(m);
+  }
+}
+
+/* ---------- controls ---------- */
+function stop() {
+  if (S.timer) clearInterval(S.timer);
+  S.timer = null;
+  $('play').textContent = '\u25B6 Play';
+}
+$('slider').addEventListener('input', e => select(e.target.value));
+$('prev').addEventListener('click', () => select(Number($('slider').value) - 1));
+$('next').addEventListener('click', () => select(Number($('slider').value) + 1));
+$('play').addEventListener('click', () => {
+  if (S.timer) { stop(); return; }
+  if (!S.visible.length) return;
+  S.timer = setInterval(() => select((Number($('slider').value) + 1) % S.visible.length), 1200);
+  $('play').textContent = '\u2161 Pause';
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+for (const id of ['rangeMode', 'yearSelect', 'fromMonth', 'toMonth']) {
+  $(id).addEventListener('change', () => { stop(); applyRange(); });
+}
+for (const b of document.querySelectorAll('[data-tab]')) {
+  b.addEventListener('click', () => {
+    for (const x of document.querySelectorAll('[data-tab]')) x.classList.toggle('active', x === b);
+    for (const id of ['workforce', 'traffic', 'network']) $(id).classList.toggle('hidden', id !== b.dataset.tab);
+  });
+}
+
+/* ---------- floating layer list ---------- */
+function buildLayerList() {
+  const root = $('layerControls');
+  root.replaceChildren();
+  // Web map layers are stored bottom-to-top; show top layers first.
+  for (const layer of [...S.allLayers].reverse()) {
+    if (layer.type === 'group') continue;
+    const row = document.createElement('label');
+    row.className = 'layer-row';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = layer.visible;
+    box.addEventListener('change', () => { layer.visible = box.checked; });
+    layer.watch?.('visible', v => { box.checked = v; });
+    const text = document.createElement('span');
+    text.textContent = layer.title || layer.id;
+    row.append(box, text);
+    root.append(row);
+  }
+}
+
+/* ---------- Export Center handoff (data + map PNG only; never credentials) ---------- */
+function serialize(type) {
+  return [...S.byMonth[type]].map(([m, sites]) => [m, [...sites]]);
+}
+function exportPayload() {
+  return {
+    start: S.visible[0],
+    end: S.visible.at(-1),
+    selected: S.selected,
+    data: { construction: serialize('construction'), permanent: serialize('permanent'), future: serialize('future') },
+    colors: [...S.colors],
+    visibleLayers: S.allLayers
+      .filter(l => l.type === 'feature' && l.visible)
+      .map(l => ({
+        title: l.title, url: l.url, layerId: l.layerId,
+        definitionExpression: l.definitionExpression || '',
+        isWorkforce: Object.values(S.layers).includes(l)
+      }))
+  };
+}
+window.addEventListener('message', async e => {
+  if (e.origin !== location.origin || e.source !== S.exportWindow) return;
+  if (e.data?.type !== 'NA_EXPORT_READY' || e.data.id !== S.exportId) return;
+  let image = null, mapError = null;
+  try {
+    note('Capturing current map view for export\u2026');
+    await new Promise(r => setTimeout(r, 300));
+    const shot = await S.view.takeScreenshot({ format: 'png', width: Math.min(1600, Math.max(600, S.view.width)) });
+    image = shot.dataUrl;
+    $('status').classList.add('hidden');
+  } catch (err) {
+    mapError = String(err?.message || err);
+    note('Map capture unavailable. Data exports can continue.', true);
+  }
+  S.exportWindow.postMessage({ type: 'NA_EXPORT_DATA', id: S.exportId, payload: exportPayload(), mapImage: image, mapError }, location.origin);
+});
+$('openExport').addEventListener('click', () => {
+  if (!S.loaded) return;
+  S.exportId = crypto.randomUUID();
+  const url = new URL('Export.html', location.href);
+  url.searchParams.set('start', S.visible[0]);
+  url.searchParams.set('end', S.visible.at(-1));
+  url.searchParams.set('selected', S.selected);
+  url.searchParams.set('handoff', S.exportId);
+  S.exportWindow = window.open(url.href, '_blank');
+  if (!S.exportWindow) note('Allow pop-ups for this site to open the Export Center.', true);
+});
+
+/* ---------- ArcGIS: OAuth, map, layers ---------- */
+require([
+  'esri/WebMap', 'esri/views/MapView', 'esri/widgets/Home', 'esri/widgets/Legend',
+  'esri/identity/OAuthInfo', 'esri/identity/IdentityManager'
+], function (WebMap, MapView, Home, Legend, OAuthInfo, esriId) {
+
+  esriId.registerOAuthInfos([new OAuthInfo({
+    appId: CFG.client, portalUrl: 'https://www.arcgis.com',
+    popup: true, popupCallbackUrl: CFG.callback, flowType: 'auto'
+  })]);
+
+  // Saved session (up to 12 h, unexpired tokens only). Tokens stay on this origin.
+  const STORE = 'NA_DataReview_OAuth_' + CFG.client;
+  function clearSession() { try { localStorage.removeItem(STORE); } catch (e) {} }
+  function restoreSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+      const fresh = saved?.appId === CFG.client && Date.now() - saved.savedAt < 12 * 3600000 &&
+        saved.identity?.credentials?.some(c => Number(c.expires) > Date.now() + 60000);
+      if (fresh) esriId.initialize(saved.identity); else clearSession();
+    } catch (e) { clearSession(); }
+  }
+  function saveSession() {
+    try {
+      const identity = esriId.toJSON();
+      if (identity.credentials?.some(c => Number(c.expires) > Date.now() + 60000)) {
+        localStorage.setItem(STORE, JSON.stringify({ appId: CFG.client, savedAt: Date.now(), identity }));
+      }
+    } catch (e) { console.warn('Session storage unavailable', e); }
+  }
+  restoreSession();
+
+  function requireFields(layer) {
+    const names = new Set((layer.fields || []).map(f => f.name.toLowerCase()));
+    const missing = [CFG.site, CFG.month, CFG.count, CFG.status].filter(f => !names.has(f.toLowerCase()));
+    if (missing.length) throw Error(`Layer "${layer.title}" is missing field(s): ${missing.join(', ')}`);
+  }
+
+  async function load() {
+    if (S.loaded) return;
+    try {
+      note('Loading web map and workforce polygons\u2026');
+      const map = new WebMap({ portalItem: { id: CFG.webmap } });
+      const view = new MapView({ container: 'mapView', map });
+      S.view = view;
+      await view.when();
+      view.ui.add(new Home({ view }), 'top-left');
+      new Legend({ view, container: 'legendContent' });
+
+      S.allLayers = walk(map.layers);
+      for (const type of TYPES) S.layers[type] = findLayer(S.allLayers, CFG.layers[type]) || null;
+      if (!S.layers.construction || !S.layers.permanent) {
+        throw Error(`Required layer missing: ${!S.layers.construction ? CFG.layers.construction : CFG.layers.permanent}`);
+      }
+
+      const present = TYPES.filter(t => S.layers[t]);
+      await Promise.all(present.map(t => S.layers[t].load()));
+      for (const t of present) {
+        requireFields(S.layers[t]);
+        S.base[t] = S.layers[t].definitionExpression || '';
+      }
+
+      if (!readColors(S.layers.construction)) {
+        console.warn('Construction layer is not symbolized by unique values; fallback chart colors will be used.');
+      }
+
+      for (const t of present) ingest(await queryLayer(S.layers[t], S.base[t]), t);
+
+      setupRange();
+      buildLayerList();
+      S.loaded = true;
+      saveSession();
+      $('openExport').disabled = false;
+      $('auth').classList.add('hidden');
+      if (!S.layers.future) note(`Loaded. Note: "${CFG.layers.future}" was not found, so the Future section is empty.`);
+      else $('status').classList.add('hidden');
+    } catch (e) {
+      console.error(e);
+      note('Unable to load workforce data: ' + (e.message || e), true);
+    }
+  }
+
+  $('signin').addEventListener('click', async () => {
+    try {
+      $('auth').classList.add('hidden');
+      note('Signing in\u2026');
+      await esriId.getCredential('https://www.arcgis.com/sharing');
+      saveSession();
+      await load();
+    } catch (e) {
+      note('Sign-in incomplete: ' + (e.message || e), true);
+      $('auth').classList.remove('hidden');
+    }
+  });
+
+  esriId.checkSignInStatus('https://www.arcgis.com/sharing').then(
+    () => { saveSession(); load(); },
+    () => { clearSession(); note('Sign in to ArcGIS Online to access protected workforce data.'); $('auth').classList.remove('hidden'); $('signin').focus(); }
+  );
+});
+</script>
+</body>
+</html>
