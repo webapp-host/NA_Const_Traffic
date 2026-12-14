@@ -93,6 +93,7 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 /* Map */
 .mapwrap{flex:1;min-width:0;position:relative}
 #mapView{height:100%;width:100%}
+.maptoast{position:absolute;z-index:15;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(560px,90%);background:#1f2d3d;color:#fff;padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.45;box-shadow:0 4px 16px #0004;white-space:pre-line}
 .mapbadge{position:absolute;top:15px;left:55px;z-index:2;background:#fffe;padding:9px 11px;border-radius:7px;box-shadow:0 2px 8px #0002;pointer-events:none;font-size:13px}
 .map-panel{position:absolute;z-index:10;right:14px;top:14px;width:min(310px,calc(100% - 28px));max-height:60%;overflow:auto;background:#fff;border-radius:9px;box-shadow:0 5px 24px #0003}
 .map-panel summary{cursor:pointer;padding:12px 15px;font-weight:bold;color:#15569c}
@@ -232,6 +233,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <main class="mapwrap">
     <button id="panelToggle" type="button" class="panel-toggle" aria-controls="sidePanel" aria-expanded="true" title="Hide data panel">&#9664;</button>
     <div id="mapView"></div>
+    <div id="mapToast" class="maptoast hidden" role="status" aria-live="polite"></div>
     <div class="mapbadge">Workforce map: <strong id="mapMonth">Loading&hellip;</strong></div>
     <details class="map-panel" id="layersPanel">
       <summary>&#9783; Layers</summary>
@@ -258,7 +260,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.3
+   NEW ALBANY DATA REVIEW - Version 6.4
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -812,51 +814,103 @@ function applySectionDefaults(section) {
     if (group) group.visible = key === section;
   }
 }
-async function layerExtent(layer, proj) {
-  await layer.load?.();
-  let e = null;
-  // Query all features, ignoring the month filter, so the extent is "all time".
-  if (typeof layer.queryExtent === 'function') {
-    try {
-      const q = layer.createQuery ? layer.createQuery() : {};
-      q.where = '1=1';
-      const r = await layer.queryExtent(q);
-      if (r?.count && r.extent) e = r.extent;
-    } catch (err) { console.warn(`Extent query failed for "${layer.title}"; using full extent.`, err); }
+/* ---------- first-visit zoom ----------
+   Bounds come straight from the server for ALL features (the month filter is ignored),
+   returned in the map's spatial reference, so no client-side projection is needed.
+   World-sized or empty results are rejected so the map never zooms out to the globe. */
+let toastTimer = null;
+function mapToast(text, ms = 9000) {
+  const el = $('mapToast');
+  el.textContent = text;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+}
+function baseWhere(layer) {
+  // Keep a layer's own web-map filter, but never the app's month filter.
+  for (const t of TYPES) if (S.layers[t] === layer) return S.base[t] || '1=1';
+  const mo = S.monthOnly.find(x => x.layer === layer);
+  if (mo) return mo.base || '1=1';
+  return layer.definitionExpression || '1=1';
+}
+function layerQueryUrl(layer) {
+  if (layer.type === 'feature' && layer.url) {
+    const u = String(layer.url).replace(/\/+$/, '');
+    return /\/\d+$/.test(u) ? u : `${u}/${layer.layerId ?? 0}`;
   }
-  if (!e) e = layer.fullExtent || null;
-  if (!e || !isFinite(e.xmin)) return null;
-  if (!e.spatialReference.equals(S.view.spatialReference)) e = proj.project(e, S.view.spatialReference);
-  return e || null;
+  // Map image sublayer
+  if (layer.url && layer.layer?.url !== undefined) return String(layer.url).replace(/\/+$/, '');
+  return null;
+}
+function plausible(e) {
+  if (!e || ![e.xmin, e.ymin, e.xmax, e.ymax].every(Number.isFinite)) return false;
+  const sr = S.view.spatialReference;
+  const limit = sr.isGeographic ? 20 : 2000000; // ~20 degrees or 2,000 km
+  return e.width <= limit && e.height <= limit;
+}
+async function serverExtent(layer, queryApi) {
+  await layer.load?.().catch(() => {});
+  const url = layerQueryUrl(layer);
+  if (!url) return { reason: 'not a queryable feature layer' };
+  try {
+    const r = await queryApi.executeForExtent(url, {
+      where: baseWhere(layer),
+      outSpatialReference: S.view.spatialReference
+    });
+    if (!r?.count) return { reason: 'no features' };
+    if (!plausible(r.extent)) return { reason: 'extent too large (likely bad geometry)' };
+    return { extent: r.extent, count: r.count };
+  } catch (err) {
+    return { reason: 'query failed: ' + (err.message || err) };
+  }
+}
+function groupLeaves(group) {
+  const out = [];
+  const visit = l => { const k = l.layers || l.sublayers; if (k && k.length) k.forEach(visit); else out.push(l); };
+  if (group) visit(group);
+  return out;
 }
 async function zoomToSection(section) {
-  if (S.userMoved) return;
-  const named = CFG.sectionExtentLayers[section];
-  let layers = [];
-  if (named) {
-    for (const title of named) {
-      const l = findLayer(S.items, title);
-      if (l) layers.push(l); else console.warn(`Extent layer "${title}" was not found for ${section}.`);
-    }
-    if (!layers.length) note(`Extent layer(s) ${named.map(t => '"' + t + '"').join(', ')} not found; map view left unchanged.`, true);
-  } else {
-    const group = sectionGroup(section);
-    if (!group) return;
-    const visit = l => { if (l.layers) l.layers.forEach(visit); else layers.push(l); };
-    visit(group);
-  }
-  if (!layers.length) return;
-  const proj = await new Promise(res => require(['esri/geometry/projection'], res));
-  await proj.load();
+  if (S.userMoved) { console.info(`[zoom] Skipped ${section}: map was moved during loading.`); return; }
+  const queryApi = await new Promise((res, rej) => require(['esri/rest/query'], res, rej));
+  const named = CFG.sectionExtentLayers[section] || [];
+  const missing = named.filter(t => !findLayer(S.items, t));
+  let candidates = named.map(t => findLayer(S.items, t)).filter(Boolean);
+  let source = named.length ? named.join(' + ') : `"${CFG.sectionGroups[section]}" group`;
+  if (!candidates.length) candidates = groupLeaves(sectionGroup(section));
+
+  const used = [], skipped = [];
   let extent = null;
-  for (const e of await Promise.all(layers.map(l => layerExtent(l, proj).catch(() => null)))) {
-    if (e) extent = extent ? extent.union(e) : e.clone();
+  const results = await Promise.all(candidates.map(l => serverExtent(l, queryApi)));
+  results.forEach((r, i) => {
+    const title = candidates[i].title;
+    if (r.extent) { used.push(`${title} (${r.count})`); extent = extent ? extent.union(r.extent) : r.extent.clone(); }
+    else skipped.push(`${title}: ${r.reason}`);
+  });
+
+  // Named layers gave nothing usable: fall back to the section's whole group.
+  if (!extent && named.length) {
+    const fallback = groupLeaves(sectionGroup(section)).filter(l => !candidates.includes(l));
+    const fr = await Promise.all(fallback.map(l => serverExtent(l, queryApi)));
+    fr.forEach((r, i) => {
+      if (r.extent) { used.push(`${fallback[i].title} (${r.count})`); extent = extent ? extent.union(r.extent) : r.extent.clone(); }
+      else skipped.push(`${fallback[i].title}: ${r.reason}`);
+    });
+    if (extent) source = `"${CFG.sectionGroups[section]}" group (fallback)`;
   }
-  if (!extent) return;
-  // A single point/very small area: keep a sensible minimum zoom.
+
+  console.info(`[zoom] ${section}: source ${source}; used ${used.join(', ') || 'none'}; skipped ${skipped.join('; ') || 'none'}; missing ${missing.join(', ') || 'none'}.`);
+  const issues = [];
+  if (missing.length) issues.push(`Not found in map: ${missing.join(', ')}`);
+  if (skipped.length) issues.push(`Skipped: ${skipped.join('; ')}`);
+  if (!extent) {
+    mapToast(`Could not set the starting view for ${$(`[data-tab="${section}"]`)?.textContent.trim() || section}. Map left unchanged.\n${issues.join('\n')}`);
+    return;
+  }
+  if (issues.length) mapToast(`Starting view uses ${used.join(', ')}.\n${issues.join('\n')}`);
   const target = extent.width === 0 && extent.height === 0 ? { target: extent.center, zoom: 16 } : extent.expand(1.2);
   try { await S.view.goTo(target, { duration: 600 }); }
-  catch (e) { if (e?.name !== 'AbortError') console.warn(e); }
+  catch (e) { if (e?.name !== 'AbortError') console.warn('[zoom] goTo failed', e); }
 }
 function enterSection(section) {
   if (!S.loaded || !S.view) { S.section = section; return Promise.resolve(); }
@@ -1070,7 +1124,7 @@ require([
       });
       view.ui.add(clearBtn, 'top-left');
       const moved = () => { S.userMoved = true; };
-      const h1 = view.on('drag', moved), h2 = view.on('mouse-wheel', moved);
+      const h1 = view.on('drag', e => { if (e.action === 'start') moved(); }), h2 = view.on('mouse-wheel', moved);
       // Only guards the opening load; section first-visits after that may zoom.
       S.releaseMoveGuard = () => { h1.remove(); h2.remove(); S.userMoved = false; };
       new Legend({ view, container: 'legendContent' });
