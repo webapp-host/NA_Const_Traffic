@@ -258,7 +258,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6
+   NEW ALBANY DATA REVIEW - Version 6.2
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -275,6 +275,10 @@ const CFG = {
     permanent: 'Permanent Workforce',
     future: 'Future Construction Site'
   },
+  // Map-only layers that follow the time slider but never feed tables or totals.
+  monthOnly: ['No Workforce Data'],
+  // Top-level layer group shown by each section (other two section groups are hidden).
+  sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
   // Accepted status values per category (case, spaces and punctuation ignored).
   // Coded-value domains are decoded, so either the code or its description can match.
   statuses: {
@@ -298,6 +302,8 @@ const S = {
   months: [], visible: [], selected: null,
   layers: {}, base: {}, allLayers: [],
   timer: null, loaded: false, view: null, highlight: null, zoomed: null,
+  monthOnly: [], // [{ layer, base }]
+  section: 'workforce', sectionVis: {}, items: [], originalVis: new Map(), userMoved: false,
   exportWindow: null, exportId: null
 };
 
@@ -718,6 +724,9 @@ function select(i) {
     if (!layer) continue;
     layer.definitionExpression = S.base[type] ? `(${S.base[type]}) AND (${whereMonth(m)})` : whereMonth(m);
   }
+  for (const { layer, base } of S.monthOnly) {
+    layer.definitionExpression = base ? `(${base}) AND (${whereMonth(m)})` : whereMonth(m);
+  }
   // Re-highlight the zoomed site for the new month without moving the map.
   if (keepZoom) reHighlight(keepZoom);
 }
@@ -755,7 +764,84 @@ for (const b of document.querySelectorAll('[data-tab]')) {
   b.addEventListener('click', () => {
     for (const x of document.querySelectorAll('[data-tab]')) x.classList.toggle('active', x === b);
     for (const id of ['workforce', 'traffic', 'network']) $(id).classList.toggle('hidden', id !== b.dataset.tab);
+    enterSection(b.dataset.tab);
   });
+}
+
+/* ---------- section map defaults (session only; a browser refresh resets) ----------
+   First visit to a section: show its layer group, hide the other two section groups,
+   show every other top-level layer/group (except "Not Used"), and zoom to the
+   section group's full extent. Later visits restore that section's own layer
+   choices and never move the map. */
+function collectItems() {
+  const out = [];
+  const visit = item => {
+    out.push(item);
+    const kids = item.layers || item.sublayers;
+    if (kids) kids.forEach(visit);
+  };
+  S.view.map.layers.forEach(visit);
+  return out;
+}
+function snapshot() {
+  const m = new Map();
+  for (const item of S.items) m.set(item, item.visible);
+  return m;
+}
+function restore(vis) {
+  for (const [item, v] of vis) if (item.visible !== v) item.visible = v;
+}
+function sectionGroup(section) {
+  const title = CFG.sectionGroups[section];
+  return S.items.find(i => i.type === 'group' && String(i.title || '').trim().toLowerCase() === title.toLowerCase()) || null;
+}
+function applySectionDefaults(section) {
+  restore(S.originalVis); // start from the web map's saved sublayer settings
+  const groups = Object.keys(CFG.sectionGroups).map(sectionGroup);
+  for (const item of S.view.map.layers.toArray()) {
+    if (groups.includes(item)) continue;
+    item.visible = !hiddenInList(item); // "Not Used" stays off
+  }
+  for (const [key, group] of Object.keys(CFG.sectionGroups).map((k, i) => [k, groups[i]])) {
+    if (group) group.visible = key === section;
+  }
+}
+async function zoomToSection(section) {
+  const group = sectionGroup(section);
+  if (!group || S.userMoved) return;
+  const layers = [];
+  const visit = l => { if (l.layers) l.layers.forEach(visit); else layers.push(l); };
+  visit(group);
+  await Promise.allSettled(layers.map(l => l.load?.()));
+  let extent = null;
+  const proj = await new Promise(res => require(['esri/geometry/projection'], res));
+  await proj.load();
+  for (const l of layers) {
+    let e = l.fullExtent;
+    if (!e || !isFinite(e.xmin) || e.width === 0 && e.height === 0 && l.geometryType !== 'point') continue;
+    if (!e.spatialReference.equals(S.view.spatialReference)) e = proj.project(e, S.view.spatialReference);
+    if (e) extent = extent ? extent.union(e) : e.clone();
+  }
+  if (!extent) return;
+  try { await S.view.goTo(extent.expand(1.2), { duration: 600 }); }
+  catch (e) { if (e?.name !== 'AbortError') console.warn(e); }
+}
+function enterSection(section) {
+  if (!S.loaded || !S.view) { S.section = section; return Promise.resolve(); }
+  if (section === S.section && S.sectionVis[section]) return Promise.resolve();
+  if (S.sectionVis[S.section]) S.sectionVis[S.section] = snapshot(); // save edits for the section we're leaving
+  const firstVisit = !S.sectionVis[section];
+  let zoom = Promise.resolve();
+  if (firstVisit) {
+    applySectionDefaults(section);
+    if (!sectionGroup(section)) note(`Layer group "${CFG.sectionGroups[section]}" was not found in the web map.`, true);
+    zoom = zoomToSection(section);
+  } else {
+    restore(S.sectionVis[section]);
+  }
+  S.sectionVis[section] = snapshot();
+  S.section = section;
+  return zoom;
 }
 
 /* ---------- collapsible data panel ---------- */
@@ -951,6 +1037,10 @@ require([
         } catch (e) { console.warn('Map selection failed', e); }
       });
       view.ui.add(clearBtn, 'top-left');
+      const moved = () => { S.userMoved = true; };
+      const h1 = view.on('drag', moved), h2 = view.on('mouse-wheel', moved);
+      // Only guards the opening load; section first-visits after that may zoom.
+      S.releaseMoveGuard = () => { h1.remove(); h2.remove(); S.userMoved = false; };
       new Legend({ view, container: 'legendContent' });
 
       S.allLayers = walk(map.layers);
@@ -979,10 +1069,22 @@ require([
         if (!matched) warnings.push(`No records in "${S.layers[t].title}" matched ${CFG.statuses[t].map(v => '"' + v + '"').join(' / ')}. Status values found: ${describeSeen(t)}.`);
       }
 
+      for (const title of CFG.monthOnly) {
+        const layer = findLayer(S.allLayers, title);
+        if (!layer) { warnings.push(`"${title}" was not found in the web map.`); continue; }
+        await layer.load();
+        const hasMonth = (layer.fields || []).some(f => f.name.toLowerCase() === CFG.month.toLowerCase());
+        if (!hasMonth) { warnings.push(`"${title}" has no ${CFG.month} field, so it is not filtered by month.`); continue; }
+        S.monthOnly.push({ layer, base: layer.definitionExpression || '' });
+      }
+
       setupRange();
       await Promise.allSettled(map.allLayers.toArray().map(l => l.load?.()));
+      S.items = collectItems();
+      S.originalVis = snapshot();
       buildLayerList();
       S.loaded = true;
+      enterSection(S.section).finally(() => S.releaseMoveGuard?.());
       saveSession();
       $('openExport').disabled = false;
       $('auth').classList.add('hidden');
