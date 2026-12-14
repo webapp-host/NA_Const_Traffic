@@ -585,6 +585,8 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
     row.append(name, val);
     if (S.layers[type]) {
       row.classList.add('zoomable');
+      row.dataset.type = type;
+      row.dataset.site = site;
       row.tabIndex = 0;
       row.setAttribute('role', 'button');
       row.title = `Zoom to ${site}`;
@@ -616,6 +618,38 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
 function clearHighlight() {
   S.highlight?.remove();
   S.highlight = null;
+}
+function markRow(type, site, scroll) {
+  document.querySelectorAll('.row.zoomed').forEach(r => r.classList.remove('zoomed'));
+  const row = [...document.querySelectorAll('.row.zoomable')]
+    .find(r => r.dataset.type === type && r.dataset.site === site);
+  if (!row) return null;
+  row.classList.add('zoomed');
+  if (scroll && !document.querySelector('.app').classList.contains('collapsed')) {
+    // Make sure the Workforce tab is showing, then bring the row into view.
+    document.querySelector('[data-tab="workforce"]')?.click();
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  return row;
+}
+async function selectFromMap(graphic) {
+  const type = TYPES.find(t => S.layers[t] && graphic.layer === S.layers[t]);
+  if (!type) return false;
+  let site = graphic.attributes?.[CFG.site];
+  if (site == null) {
+    // Attribute not in the drawn graphic; look it up by object id.
+    const oidField = S.layers[type].objectIdField;
+    const res = await S.layers[type].queryFeatures({ objectIds: [graphic.attributes[oidField]], outFields: [CFG.site], returnGeometry: false });
+    site = res.features[0]?.attributes?.[CFG.site];
+  }
+  if (site == null) return false;
+  site = String(site).trim();
+  clearHighlight();
+  const lv = await S.view.whenLayerView(S.layers[type]);
+  S.highlight = lv.highlight(graphic);
+  S.zoomed = { type, site };
+  if (!markRow(type, site, true)) note(`${site} is on the map but not listed for ${fmt(S.selected)}.`, true);
+  return true;
 }
 async function zoomToSite(type, site, rowEl) {
   const layer = S.layers[type];
@@ -740,11 +774,20 @@ function clearSelection() {
   }
 }
 
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('auth').classList.contains('hidden')) return;
+  clearSelection();
+});
+
 /* ---------- floating layer list ---------- */
+const HIDDEN_LAYER_TITLES = ['not used']; // matched case-insensitively
+const hiddenInList = item => HIDDEN_LAYER_TITLES.includes(String(item.title || '').trim().toLowerCase());
 function childItems(item) {
   // Group layers expose .layers; map image / tile layers expose .sublayers.
   const c = item.layers || item.sublayers;
-  return c && c.length ? [...c.toArray()].reverse() : null; // top of list = top of map
+  const list = c && c.length ? [...c.toArray()].reverse().filter(x => !hiddenInList(x)) : [];
+  return list.length ? list : null; // top of list = top of map
 }
 function layerNode(item, depth) {
   const kids = childItems(item);
@@ -784,7 +827,7 @@ function layerNode(item, depth) {
 function buildLayerList() {
   const root = $('layerControls');
   root.replaceChildren();
-  const top = [...S.view.map.layers.toArray()].reverse();
+  const top = [...S.view.map.layers.toArray()].reverse().filter(x => !hiddenInList(x));
   if (!top.length) { root.textContent = 'No operational layers in this map.'; return; }
   for (const item of top) root.append(layerNode(item, 0));
 }
@@ -891,6 +934,14 @@ require([
       clearBtn.setAttribute('aria-label', 'Clear map selection');
       clearBtn.innerHTML = '<span class="esri-icon-erase" aria-hidden="true"></span>';
       clearBtn.addEventListener('click', clearSelection);
+      clearBtn.title = 'Clear selection (Esc)';
+      view.on('click', async event => {
+        try {
+          const hit = await view.hitTest(event, { include: TYPES.map(t => S.layers[t]).filter(Boolean) });
+          const g = hit.results.find(r => r.graphic?.layer)?.graphic;
+          if (g) await selectFromMap(g);
+        } catch (e) { console.warn('Map selection failed', e); }
+      });
       view.ui.add(clearBtn, 'top-left');
       new Legend({ view, container: 'legendContent' });
 
@@ -905,6 +956,8 @@ require([
       for (const t of present) {
         requireFields(S.layers[t]);
         S.base[t] = S.layers[t].definitionExpression || '';
+        const of = S.layers[t].outFields || [];
+        if (!of.includes('*') && !of.includes(CFG.site)) S.layers[t].outFields = [...of, CFG.site];
       }
 
       if (!readColors(S.layers.construction)) {
