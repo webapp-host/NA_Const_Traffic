@@ -70,6 +70,8 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .scroll{overflow-x:auto}
 .chart{height:210px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #c9d6e3;padding:14px 2px 0}
 .bar{flex:1;min-width:18px;height:100%;padding:0 1px;display:flex;flex-direction:column;justify-content:flex-end;background:transparent;border:0}
+.bar.peak{position:relative}
+.bar.peak::before{content:"*";position:absolute;top:-12px;left:50%;transform:translateX(-50%);color:#c72532;font-size:23px;font-weight:900;line-height:1}
 .bar.active{background:#e6f1ff;outline:2px solid #16569c}
 .stack{width:100%;display:flex;flex-direction:column-reverse;overflow:hidden;min-height:0}
 .segment{width:100%;flex-shrink:0}
@@ -141,8 +143,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       <h2>Data Review</h2>
       <div class="tabs" role="tablist">
         <button type="button" class="active" data-tab="workforce">Workforce</button>
-        <button type="button" data-tab="traffic">Traffic</button>
-        <button type="button" data-tab="network">Network</button>
+        <button type="button" data-tab="traffic">Generated Traffic</button>
+        <button type="button" data-tab="network">Network Traffic</button>
       </div>
     </div>
 
@@ -219,10 +221,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </section>
 
       <section id="traffic" class="hidden">
-        <h3>Traffic</h3><p class="muted">Reserved for future traffic analysis.</p>
+        <h3>Generated Traffic</h3><p class="muted">Reserved for future traffic analysis.</p>
       </section>
       <section id="network" class="hidden">
-        <h3>Network</h3><p class="muted">Reserved for roadway network analysis.</p>
+        <h3>Network Traffic</h3><p class="muted">Reserved for roadway network analysis.</p>
       </section>
     </div>
   </aside>
@@ -256,11 +258,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 4
+   NEW ALBANY DATA REVIEW - Version 6
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
-     Completed           -> Permanent table, summary
+     Complete            -> Permanent table, summary
      Future Construction -> Future table (information only)
    ========================================================= */
 
@@ -505,19 +507,23 @@ function showTip(e, text) {
 function drawChart() {
   const root = $('chart');
   root.replaceChildren();
-  const max = Math.max(1, ...S.visible.map(m => total('construction', m)));
+  const totals = S.visible.map(m => total('construction', m));
+  const max = Math.max(0, ...totals);
+  const scaleMax = Math.max(1, max);
+  const peakMonths = max > 0 ? S.visible.filter((m, i) => totals[i] === max) : [];
   root.style.minWidth = Math.max(300, S.visible.length * 28) + 'px';
   S.visible.forEach((m, i) => {
     const sum = total('construction', m);
     const bar = document.createElement('button');
     bar.type = 'button';
     bar.className = 'bar';
+    if (peakMonths.includes(m)) bar.classList.add('peak');
     bar.dataset.i = i;
     bar.setAttribute('aria-label', `${fmt(m)}: ${sum.toLocaleString()} construction workers`);
     bar.addEventListener('click', () => select(i));
     const stack = document.createElement('div');
     stack.className = 'stack';
-    stack.style.height = (sum / max * 100) + '%';
+    stack.style.height = (sum / scaleMax * 100) + '%';
     const sites = sitesFor('construction', m);
     for (const site of sortSites(sites.keys())) {
       const n = sites.get(site);
@@ -541,7 +547,7 @@ function drawChart() {
     el.textContent = fmt(m, true);
     $('axis').append(el);
   }
-  $('peak').textContent = 'Peak construction workforce in range: ' + max.toLocaleString();
+  $('peak').textContent = max > 0 ? `*Peak construction workforce in range: ${max.toLocaleString()} (${peakMonths.map(m => fmt(m)).join(', ')})` : 'No reported construction workforce in this range.';
   $('slider').max = S.visible.length - 1;
   $('slider').disabled = false;
   $('rangeStart').textContent = fmt(S.visible[0], true);
@@ -840,8 +846,9 @@ function exportPayload() {
   return {
     start: S.visible[0],
     end: S.visible.at(-1),
-    selected: S.selected,
-    data: { construction: serialize('construction'), permanent: serialize('permanent'), future: serialize('future') },
+      selected: S.selected,
+      activeTab: document.querySelector('.tabs button.active')?.dataset.tab || 'workforce',
+      data: { construction: serialize('construction'), permanent: serialize('permanent'), future: serialize('future') },
     colors: [...S.colors],
     visibleLayers: S.allLayers
       .filter(l => l.type === 'feature' && l.visible)
@@ -876,6 +883,7 @@ $('openExport').addEventListener('click', () => {
   url.searchParams.set('end', S.visible.at(-1));
   url.searchParams.set('selected', S.selected);
   url.searchParams.set('handoff', S.exportId);
+  url.searchParams.set('tab', document.querySelector('.tabs button.active')?.dataset.tab || 'workforce');
   S.exportWindow = window.open(url.href, '_blank');
   if (!S.exportWindow) note('Allow pop-ups for this site to open the Export Center.', true);
 });

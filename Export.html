@@ -59,18 +59,19 @@ button:focus-visible,input:focus-visible{outline:3px solid #e9a641}
 </head>
 <body>
 <main class="card">
-  <h1>Export / Print Center</h1>
+  <h1 id="exportTitle">Export / Print Center</h1>
   <p class="subtitle">New Albany Construction Traffic Review</p>
   <div class="meta">
     <div>Reporting period<strong id="period">Checking&hellip;</strong></div>
     <div>Selected map month<strong id="selected">Checking&hellip;</strong></div>
   </div>
+  <div id="tabScope" class="muted" style="font-weight:bold;margin:10px 0">Current section: Workforce</div>
   <div id="status" class="status" role="status">Waiting for data from the main application&hellip;</div>
   <button id="signin" type="button" class="btn secondary" hidden>Sign in to ArcGIS Online</button>
 
   <h2>Select outputs</h2>
   <div class="options">
-    <label class="option"><input id="excel" type="checkbox" checked><span><strong>Excel workbook</strong><small>Seven worksheets, including the current map image</small></span></label>
+    <label class="option"><input id="excel" type="checkbox" checked><span><strong>Excel workbook</strong><small>Seven Workforce worksheets, including the current map image</small></span></label>
     <label class="option"><input id="pdf" type="checkbox" checked><span><strong>Landscape PDF report</strong><small>Summary, chart, map, and site tables</small></span></label>
     <label class="option"><input id="kmz" type="checkbox"><span><strong>KMZ geographic features</strong><small>Choose map layers below</small></span></label>
     <label class="option"><input id="png" type="checkbox"><span><strong>PNG map image</strong><small>Current map extent, map only</small></span></label>
@@ -85,7 +86,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e9a641}
   <button id="generate" type="button" class="btn" disabled>Generate Selected Files</button>
   <button id="cancel" type="button" class="btn secondary">Close</button>
   <div id="results" class="results" aria-live="polite"></div>
-  <p class="muted">The PDF opens Edge's Print dialog; choose <b>Save as PDF</b>. Multiple downloadable files are packaged in one ZIP.</p>
+  <p class="muted">The PDF is generated as a file, included in the ZIP with other selected downloads, and opened in a separate tab for review.</p>
 </main>
 
 <!-- Report layout used only when printing to PDF -->
@@ -135,7 +136,8 @@ const q = new URLSearchParams(location.search);
 const validMonth = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s || '');
 const first = q.get('start'), last = q.get('end'), selected = q.get('selected'), handoff = q.get('handoff');
 
-let ready = false, mapImage = null, source = '', kmzLayers = [];
+let ready = false, mapImage = null, source = '', kmzLayers = [], activeTab = 'workforce';
+const TAB_NAMES = {workforce:'Workforce',traffic:'Generated Traffic',network:'Network Traffic'};
 const byMonth = { construction: new Map(), permanent: new Map(), future: new Map() };
 const colors = new Map();
 
@@ -160,6 +162,12 @@ function colorFor(site) { return colors.get(site) || '#888888'; }
 /* ---------- data from main application ---------- */
 function acceptPayload(p) {
   if (!p || p.start !== first || p.end !== last || p.selected !== selected || !p.data) throw Error('Export data did not match the selected reporting period.');
+  activeTab = ['workforce','traffic','network'].includes(p.activeTab) ? p.activeTab : 'workforce';
+  $('tabScope').textContent = `Current section: ${TAB_NAMES[activeTab]}`;
+  $('exportTitle').textContent = `${TAB_NAMES[activeTab]} | Export / Print Center`;
+  $('excel').disabled = activeTab !== 'workforce';
+  $('excel').checked = activeTab === 'workforce';
+  if (activeTab !== 'workforce') $('excel').closest('label').title = 'Excel export will be enabled when this section has its own data.';
   for (const t of TYPES) byMonth[t] = new Map((p.data[t] || []).map(([m, sites]) => [m, new Map(sites)]));
   for (const [s, c] of p.colors || []) colors.set(s, c);
   kmzLayers = Array.isArray(p.visibleLayers) ? p.visibleLayers : [];
@@ -362,8 +370,12 @@ function makeExcel() {
   const push = (name, rows, widths, header = true) => sheets.push({ name, rows, widths, header });
 
   // 1. Monthly Summary: construction + permanent only (future excluded by design)
-  push('Monthly Summary', [['Month', 'Construction', 'Permanent', 'Combined'],
-    ...range.map(m => { const c = total('construction', m), p = total('permanent', m); return [label(m), c, p, c + p]; })], [22, 18, 18, 18]);
+  const peakValue = Math.max(0, ...range.map(m => total('construction', m)));
+  const peakMonths = peakValue > 0 ? range.filter(m => total('construction', m) === peakValue) : [];
+  const summaryRows = [['Month', 'Construction', 'Permanent', 'Combined'],
+    ...range.map(m => { const c = total('construction', m), p = total('permanent', m); return [(peakMonths.includes(m) ? '*' : '') + label(m), c, p, c + p]; })];
+  if (peakMonths.length) summaryRows.push([], ['*Peak construction workforce in range', peakValue, peakMonths.map(m => label(m)).join(', '), '']);
+  push('Monthly Summary', summaryRows, [43, 20, 37, 18]);
 
   // 2-4. Site detail by category; every polygon row kept, No Data shown as text
   const detail = type => {
@@ -423,11 +435,14 @@ function buildPrint() {
 
   const range = months(), chart = $('pChart');
   chart.replaceChildren();
-  const max = Math.max(1, ...range.map(m => total('construction', m)));
+  const max = Math.max(0, ...range.map(m => total('construction', m)));
+  const peakMonths = max > 0 ? range.filter(m => total('construction', m) === max) : [];
+  const scaleMax = Math.max(1, max);
   for (const m of range) {
     const sum = total('construction', m), bar = document.createElement('div');
     bar.className = 'print-col';
-    bar.style.height = (sum / max * 100) + '%';
+    bar.style.height = (sum / scaleMax * 100) + '%';
+    if (peakMonths.includes(m)) { bar.title = '*Peak: ' + label(m); bar.style.borderTop = '3px solid #c72532'; }
     if (m === selected) bar.style.outline = '1.5px solid #16569c';
     const sites = sitesFor('construction', m);
     for (const s of sortSites(sites.keys())) {
@@ -441,7 +456,7 @@ function buildPrint() {
     }
     chart.append(bar);
   }
-  $('pAxis').textContent = `${label(range[0], true)} \u2013 ${label(range.at(-1), true)} | Peak: ${max.toLocaleString()}`;
+  $('pAxis').textContent = peakMonths.length ? `*Peak construction workforce in range: ${max.toLocaleString()} (${peakMonths.map(m => label(m)).join(', ')})` : 'No construction workforce data in range.';
 
   const table = (id, type, swatch, withTotal) => {
     const el = $(id), sites = sitesFor(type, selected);
@@ -510,6 +525,124 @@ async function makeKmz() {
   return { bytes: new Uint8Array(await zip([['doc.kml', kml]]).arrayBuffer()), count };
 }
 
+/* ---------- self-contained PDF generator (no CDN or print dialog) ---------- */
+const pdfAscii = text => String(text ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, '-');
+const pdfText = text => pdfAscii(text).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+function rgb(color) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.fillStyle = color || '#777777';
+  const v = ctx.fillStyle;
+  const hex = v.startsWith('#') ? v.slice(1) : null;
+  if(hex) return [0,2,4].map(i => parseInt(hex.length === 3 ? hex[i/2]+hex[i/2] : hex.slice(i,i+2),16)/255);
+  const nums = v.match(/[\d.]+/g) || [119,119,119];
+  return nums.slice(0,3).map(n=>Number(n)/255);
+}
+function pdfPage() {
+  const ops=[];
+  const text=(x,y,value,size=10,bold=false,color='#243d55')=>{const [r,g,b]=rgb(color);ops.push(`${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${pdfText(value)}) Tj ET`)};
+  const rect=(x,y,w,h,c)=>{const [r,g,b]=rgb(c);ops.push(`${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg ${x} ${y} ${w} ${h} re f`)};
+  const line=(x,y,w)=>rect(x,y,w,1,'#d7e0ea');
+  return {ops,text,rect,line};
+}
+async function pdfJpeg() {
+  if(!mapImage)return null;
+  const image=new Image();image.src=mapImage;
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  const factor=Math.min(1,1250/image.naturalWidth);
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*factor));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*factor));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  const raw=atob(canvas.toDataURL('image/jpeg',0.86).split(',')[1]);
+  return {bytes:Uint8Array.from(raw,c=>c.charCodeAt(0)),w:canvas.width,h:canvas.height};
+}
+async function makePdf() {
+  const pages=[], map=await pdfJpeg(), range=months();
+  const title=TAB_NAMES[activeTab]+' | New Albany Construction Traffic Review';
+  const p1=pdfPage();pages.push(p1);
+  p1.rect(0,560,792,52,'#123f73');p1.text(32,581,title,18,true,'#ffffff');
+  p1.text(32,542,`Reporting period: ${label(first)} through ${label(last)} | Map month: ${label(selected)}`,10);
+  if(activeTab==='workforce'){
+    const c=total('construction',selected),p=total('permanent',selected);
+    p1.text(32,515,`Construction: ${c.toLocaleString()}     Permanent: ${p.toLocaleString()}     Combined: ${(c+p).toLocaleString()}`,12,true);
+    p1.text(32,487,'Construction Workforce by Month',12,true);
+    const vals=range.map(m=>total('construction',m)),peak=Math.max(0,...vals),scale=Math.max(1,peak);
+    const peaks=peak>0?range.filter((m,i)=>vals[i]===peak):[];
+    const bw=Math.min(24,315/range.length-2),gap=315/range.length;
+    range.forEach((m,i)=>{
+      const sum=vals[i];let y=325;
+      for(const [site,n] of sitesFor('construction',m)){
+        if(!(n>0))continue;
+        const h=n/scale*137;p1.rect(34+i*gap,y,bw,h,colorFor(site));y+=h;
+      }
+      if(peaks.includes(m))p1.text(34+i*gap,466,'*',15,true,'#c72532');
+    });
+    p1.line(32,324,320);
+    p1.text(32,306,`${label(range[0],true)} to ${label(range.at(-1),true)}`,9);
+    p1.text(32,282,peaks.length?`*Peak construction workforce: ${peak.toLocaleString()} (${peaks.map(m=>label(m)).join(', ')})`:'No construction workforce data in range',9,true);
+  } else {
+    p1.text(32,505,`${TAB_NAMES[activeTab]} data and charts have not yet been configured.`,12);
+    p1.text(32,486,'This report includes the selected map view only.',10);
+  }
+  if(map){
+    const maxW=activeTab==='workforce'?365:720,maxH=activeTab==='workforce'?355:410;
+    const factor=Math.min(maxW/map.w,maxH/map.h);
+    const w=map.w*factor,h=map.h*factor,x=activeTab==='workforce'?390:32,y=activeTab==='workforce'?130:75;
+    p1.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x} ${y} cm /Im1 Do Q`);
+  }else p1.text(390,420,'Map image not available.',12);
+  p1.text(32,25,'Source: New Albany ArcGIS Online web map | Selected month as shown in application',8);
+  if(activeTab==='workforce'){
+    const p2=pdfPage();pages.push(p2);
+    p2.rect(0,560,792,52,'#123f73');p2.text(32,581,`Workforce Site Details | ${label(selected)}`,17,true,'#ffffff');
+    const categories=[['Construction','construction'],['Permanent','permanent'],['Future (information only)','future']];
+    categories.forEach(([title,type],i)=>{
+      const x=32+i*253;let y=535;
+      p2.text(x,y,title,12,true);y-=23;
+      const entries=[...sitesFor(type,selected)].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
+      let sum=0;
+      for(const [site,n] of entries){
+        if(y<54)break;
+        p2.text(x,y,site.slice(0,23),9);
+        p2.text(x+135,y,n?n.toLocaleString():'No Data',9);
+        if(n)sum+=n;
+        y-=16;
+      }
+      if(type!=='future'&&y>=50)p2.text(x,y-3,`Total: ${sum.toLocaleString()}`,10,true);
+      if(entries.length>27)p2.text(x,42,`Showing first ${Math.min(entries.length,27)} sites; see Excel for all.`,8);
+    });
+  }
+  // PDF 1.4: write binary-safe objects and cross-reference offsets.
+  const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
+  const add=b=>{parts.push(b);length+=b.length};
+  const bytes=s=>enc.encode(s);
+  add(bytes('%PDF-1.4\n'));
+  const objs=[];const object=x=>{objs.push(x);return objs.length};
+  const catalog=object(null),pageTree=object(null);
+  const font1=object('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const font2=object('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  let imageId=null;
+  if(map)imageId=object({stream:map.bytes,dict:`<< /Type /XObject /Subtype /Image /Width ${map.w} /Height ${map.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${map.bytes.length} >>`});
+  const pageIds=[];
+  for(const pg of pages){
+    const stream=bytes(pg.ops.join('\n')+'\n');
+    const content=object({stream,dict:`<< /Length ${stream.length} >>`});
+    const resource=`<< /Font << /F1 ${font1} 0 R /F2 ${font2} 0 R >> ${imageId?`/XObject << /Im1 ${imageId} 0 R >>`:''} >>`;
+    pageIds.push(object(`<< /Type /Page /Parent ${pageTree} 0 R /MediaBox [0 0 792 612] /Resources ${resource} /Contents ${content} 0 R >>`));
+  }
+  objs[catalog-1]=`<< /Type /Catalog /Pages ${pageTree} 0 R >>`;
+  objs[pageTree-1]=`<< /Type /Pages /Kids [${pageIds.map(n=>n+' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  objs.forEach((o,i)=>{
+    offsets.push(length);add(bytes(`${i+1} 0 obj\n`));
+    if(typeof o==='string')add(bytes(o));
+    else{add(bytes(o.dict+'\nstream\n'));add(o.stream);add(bytes('\nendstream'))}
+    add(bytes('\nendobj\n'));
+  });
+  const xref=length;
+  add(bytes(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`));
+  for(const off of offsets.slice(1))add(bytes(String(off).padStart(10,'0')+' 00000 n \n'));
+  add(bytes(`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF`));
+  return new Blob(parts,{type:'application/pdf'});
+}
 /* ---------- generate ---------- */
 function download(blob, name) {
   const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -520,43 +653,40 @@ function download(blob, name) {
 function result(text) { const d = document.createElement('div'); d.textContent = text; $('results').append(d); }
 
 async function generate() {
-  if (!ready) return;
-  const formats = ['excel', 'pdf', 'kmz', 'png'].filter(f => $(f).checked);
-  if (!formats.length) { note('Select at least one output.', 'error'); return; }
-  $('generate').disabled = true;
-  $('results').replaceChildren();
-  const files = [];
-  let wantPdf = false, failures = 0;
-  for (const f of formats) {
-    try {
-      note(`Generating ${f.toUpperCase()}\u2026`);
-      if (f === 'excel') { files.push([`New_Albany_Workforce_${first}_to_${last}.xlsx`, new Uint8Array(await makeExcel().arrayBuffer())]); result('\u2713 Excel workbook (7 worksheets)' + (mapImage ? ' with map image' : ', map image unavailable')); }
-      if (f === 'png') { const b = pngBytes(mapImage); if (!b) throw Error('Map image unavailable'); files.push([`New_Albany_Map_${selected}.png`, b]); result('\u2713 PNG map image'); }
-      if (f === 'kmz') { const k = await makeKmz(); files.push([`New_Albany_Features_${selected}.kmz`, k.bytes]); result(`\u2713 KMZ (${k.count} features)`); }
-      if (f === 'pdf') { buildPrint(); wantPdf = true; result('\u2713 PDF report staged for Print \u2192 Save as PDF'); }
-    } catch (e) { failures++; console.error(f, e); result(`\u2717 ${f.toUpperCase()}: ${e.message || e}`); }
+  if(!ready)return;
+  const formats=['excel','pdf','kmz','png'].filter(f=>$(f).checked&&!$(f).disabled);
+  if(!formats.length){note('Select at least one available output.','error');return}
+  $('generate').disabled=true;$('results').replaceChildren();
+  const files=[];let failures=0,pdfTab=null;
+  // Open during the user's click to avoid popup blockers after async PDF generation.
+  if(formats.includes('pdf'))pdfTab=window.open('about:blank','_blank');
+  for(const f of formats){
+    try{
+      note(`Generating ${f.toUpperCase()}...`);
+      if(f==='excel'){
+        if(activeTab!=='workforce')throw Error('No data workbook configured for this section yet.');
+        files.push([`New_Albany_Workforce_${first}_to_${last}.xlsx`,new Uint8Array(await makeExcel().arrayBuffer())]);
+        result('✓ Workforce Excel workbook prepared, with peak-month markers');
+      }
+      if(f==='pdf'){
+        const pdf=await makePdf(),pdfName=`New_Albany_${activeTab}_${selected}.pdf`;
+        files.push([pdfName,new Uint8Array(await pdf.arrayBuffer())]);
+        if(pdfTab){const u=URL.createObjectURL(pdf);pdfTab.location.href=u;setTimeout(()=>URL.revokeObjectURL(u),120000)}
+        result('✓ PDF report prepared, included in download and opened in a new tab');
+      }
+      if(f==='png'){
+        const b=pngBytes(mapImage);if(!b)throw Error('Map snapshot unavailable');
+        files.push([`New_Albany_Map_${selected}.png`,b]);result('✓ PNG map prepared');
+      }
+      if(f==='kmz'){
+        const k=await makeKmz();files.push([`New_Albany_Features_${selected}.kmz`,k.bytes]);result(`✓ KMZ (${k.count} features)`);
+      }
+    }catch(err){failures++;console.error(f,err);result(`✗ ${f.toUpperCase()}: ${err.message||err}`);if(f==='pdf'&&pdfTab)pdfTab.close()}
   }
-  if (files.length === 1) download(new Blob([files[0][1]]), files[0][0]);
-  else if (files.length > 1) download(zip(files), `New_Albany_Exports_${selected}.zip`);
-
-  if (wantPdf) {
-    note('Downloads requested. The Print dialog will open for the PDF; choose Save as PDF.', 'success');
-    setTimeout(() => window.print(), 400);
-  } else if (files.length && !failures) {
-    // Single-purpose export finished: confirm, then close after 3 seconds.
-    let n = 3;
-    note(`Export complete. Check your Downloads folder. Closing in ${n} seconds\u2026`, 'success');
-    const t = setInterval(() => {
-      n--;
-      if (n > 0) { note(`Export complete. Check your Downloads folder. Closing in ${n} seconds\u2026`, 'success'); return; }
-      clearInterval(t);
-      window.close();
-      setTimeout(() => note('Export complete. Your browser blocked automatic closing; you can close this tab.', 'success'), 500);
-    }, 1000);
-  } else {
-    note(files.length ? 'Some outputs failed. See the results below.' : 'No files were generated.', 'error');
-  }
-  $('generate').disabled = false;
+  if(files.length===1)download(new Blob([files[0][1]]),files[0][0]);
+  else if(files.length>1)download(zip(files),`New_Albany_Exports_${activeTab}_${selected}.zip`);
+  note(failures?'Some outputs failed; see details below.':`Export prepared. ${files.length} file(s) included in download.`,failures?'error':'success');
+  $('generate').disabled=false;
 }
 $('generate').addEventListener('click', generate);
 
@@ -564,6 +694,11 @@ $('generate').addEventListener('click', generate);
 if (!validMonth(first) || !validMonth(last) || first > last || !validMonth(selected) || selected < first || selected > last) {
   note('Invalid reporting period. Open Export / Print from the main application.', 'error');
 } else {
+  activeTab = ['workforce','traffic','network'].includes(q.get('tab')) ? q.get('tab') : 'workforce';
+  $('excel').disabled = activeTab !== 'workforce';
+  $('excel').checked = activeTab === 'workforce';
+  $('exportTitle').textContent = `${TAB_NAMES[activeTab]} | Export / Print Center`;
+  $('tabScope').textContent = `Current section: ${TAB_NAMES[activeTab]}`;
   $('period').textContent = `${label(first)} through ${label(last)}`;
   $('selected').textContent = label(selected);
   requestHandoff();
