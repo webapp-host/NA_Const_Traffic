@@ -260,7 +260,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.5
+   NEW ALBANY DATA REVIEW - Version 6.6
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -278,7 +278,7 @@ const CFG = {
     future: 'Future Construction Site'
   },
   // Map-only layers that follow the time slider but never feed tables or totals.
-  monthOnly: ['No Workforce Data'],
+  monthOnly: ['No Workforce Data', 'Work Force Heat Map'],
   // Top-level layer group shown by each section (other two section groups are hidden).
   sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
   // Opening zoom and the Zoom Extents button: all features of these layers, all months.
