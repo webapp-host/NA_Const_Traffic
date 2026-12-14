@@ -260,7 +260,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 'use strict';
 
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.4
+   NEW ALBANY DATA REVIEW - Version 6.5
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -281,12 +281,9 @@ const CFG = {
   monthOnly: ['No Workforce Data'],
   // Top-level layer group shown by each section (other two section groups are hidden).
   sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
-  // First-visit zoom targets. Listed layers are combined (outermost bounds, all features,
-  // ignoring the month filter). A section with no entry zooms to its whole group.
-  sectionExtentLayers: {
-    workforce: ['Construction Workforce by Site per Month'],
-    network: ['Closures', 'Detours']
-  },
+  // Opening zoom and the Zoom Extents button: all features of these layers, all months.
+  // Only the Workforce section zooms (once, on first open). Other sections keep the current view.
+  workforceExtentLayers: ['Construction Workforce by Site per Month'],
   // Accepted status values per category (case, spaces and punctuation ignored).
   // Coded-value domains are decoded, so either the code or its description can match.
   statuses: {
@@ -870,47 +867,42 @@ function groupLeaves(group) {
   if (group) visit(group);
   return out;
 }
-async function zoomToSection(section) {
-  if (S.userMoved) { console.info(`[zoom] Skipped ${section}: map was moved during loading.`); return; }
+let workforceExtent = null; // cached once found; reused by the Zoom Extents button
+async function computeWorkforceExtent() {
+  if (workforceExtent) return { extent: workforceExtent };
   const queryApi = await new Promise((res, rej) => require(['esri/rest/query'], res, rej));
-  const named = CFG.sectionExtentLayers[section] || [];
+  const named = CFG.workforceExtentLayers;
   const missing = named.filter(t => !findLayer(S.items, t));
-  let candidates = named.map(t => findLayer(S.items, t)).filter(Boolean);
-  let source = named.length ? named.join(' + ') : `"${CFG.sectionGroups[section]}" group`;
-  if (!candidates.length) candidates = groupLeaves(sectionGroup(section));
-
+  const layers = named.map(t => findLayer(S.items, t)).filter(Boolean);
   const used = [], skipped = [];
   let extent = null;
-  const results = await Promise.all(candidates.map(l => serverExtent(l, queryApi)));
+  const results = await Promise.all(layers.map(l => serverExtent(l, queryApi)));
   results.forEach((r, i) => {
-    const title = candidates[i].title;
-    if (r.extent) { used.push(`${title} (${r.count})`); extent = extent ? extent.union(r.extent) : r.extent.clone(); }
-    else skipped.push(`${title}: ${r.reason}`);
+    if (r.extent) { used.push(`${layers[i].title} (${r.count})`); extent = extent ? extent.union(r.extent) : r.extent.clone(); }
+    else skipped.push(`${layers[i].title}: ${r.reason}`);
   });
-
-  // Named layers gave nothing usable: fall back to the section's whole group.
-  if (!extent && named.length) {
-    const fallback = groupLeaves(sectionGroup(section)).filter(l => !candidates.includes(l));
-    const fr = await Promise.all(fallback.map(l => serverExtent(l, queryApi)));
-    fr.forEach((r, i) => {
-      if (r.extent) { used.push(`${fallback[i].title} (${r.count})`); extent = extent ? extent.union(r.extent) : r.extent.clone(); }
-      else skipped.push(`${fallback[i].title}: ${r.reason}`);
-    });
-    if (extent) source = `"${CFG.sectionGroups[section]}" group (fallback)`;
-  }
-
-  console.info(`[zoom] ${section}: source ${source}; used ${used.join(', ') || 'none'}; skipped ${skipped.join('; ') || 'none'}; missing ${missing.join(', ') || 'none'}.`);
+  console.info(`[zoom] workforce extent: used ${used.join(', ') || 'none'}; skipped ${skipped.join('; ') || 'none'}; missing ${missing.join(', ') || 'none'}.`);
+  if (extent) workforceExtent = extent;
   const issues = [];
   if (missing.length) issues.push(`Not found in map: ${missing.join(', ')}`);
   if (skipped.length) issues.push(`Skipped: ${skipped.join('; ')}`);
+  return { extent, issues };
+}
+async function zoomToWorkforceExtent(reason) {
+  const { extent, issues = [] } = await computeWorkforceExtent();
   if (!extent) {
-    mapToast(`Could not set the starting view for ${$(`[data-tab="${section}"]`)?.textContent.trim() || section}. Map left unchanged.\n${issues.join('\n')}`);
+    mapToast(`Could not ${reason === 'button' ? 'zoom to the workforce extent' : 'set the starting view'}. Map left unchanged.\n${issues.join('\n')}`);
     return;
   }
-  if (issues.length) mapToast(`Starting view uses ${used.join(', ')}.\n${issues.join('\n')}`);
   const target = extent.width === 0 && extent.height === 0 ? { target: extent.center, zoom: 16 } : extent.expand(1.2);
   try { await S.view.goTo(target, { duration: 600 }); }
   catch (e) { if (e?.name !== 'AbortError') console.warn('[zoom] goTo failed', e); }
+}
+async function zoomToSection(section) {
+  // Only the Workforce section zooms, and only when the app first opens.
+  if (section !== 'workforce') return;
+  if (S.userMoved) { console.info('[zoom] Skipped opening zoom: map was moved during loading.'); return; }
+  await zoomToWorkforceExtent('open');
 }
 function enterSection(section) {
   if (!S.loaded || !S.view) { S.section = section; return Promise.resolve(); }
@@ -1122,6 +1114,14 @@ require([
           if (g) await selectFromMap(g);
         } catch (e) { console.warn('Map selection failed', e); }
       });
+        const extentBtn = document.createElement('button');
+        extentBtn.type = 'button';
+        extentBtn.className = 'esri-widget esri-widget--button clear-btn';
+        extentBtn.title = 'Zoom to workforce extent';
+        extentBtn.setAttribute('aria-label', 'Zoom to the extent of all workforce sites');
+        extentBtn.innerHTML = '<span class="esri-icon-zoom-out-fixed" aria-hidden="true"></span>';
+        extentBtn.addEventListener('click', () => zoomToWorkforceExtent('button')); // map view only; layers untouched
+        view.ui.add(extentBtn, 'top-left');
       view.ui.add(clearBtn, 'top-left');
       const moved = () => { S.userMoved = true; };
       const h1 = view.on('drag', e => { if (e.action === 'start') moved(); }), h2 = view.on('mouse-wheel', moved);

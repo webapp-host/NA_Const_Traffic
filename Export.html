@@ -566,20 +566,41 @@ async function makePdf() {
     const c=total('construction',selected),p=total('permanent',selected);
     p1.text(32,515,`Construction: ${c.toLocaleString()}     Permanent: ${p.toLocaleString()}     Combined: ${(c+p).toLocaleString()}`,12,true);
     p1.text(32,487,'Construction Workforce by Month',12,true);
-    const vals=range.map(m=>total('construction',m)),peak=Math.max(0,...vals),scale=Math.max(1,peak);
-    const peaks=peak>0?range.filter((m,i)=>vals[i]===peak):[];
-    const bw=Math.min(24,315/range.length-2),gap=315/range.length;
-    range.forEach((m,i)=>{
-      const sum=vals[i];let y=325;
-      for(const [site,n] of sitesFor('construction',m)){
-        if(!(n>0))continue;
-        const h=n/scale*137;p1.rect(34+i*gap,y,bw,h,colorFor(site));y+=h;
-      }
-      if(peaks.includes(m))p1.text(34+i*gap,466,'*',15,true,'#c72532');
-    });
-    p1.line(32,324,320);
-    p1.text(32,306,`${label(range[0],true)} to ${label(range.at(-1),true)}`,9);
-    p1.text(32,282,peaks.length?`*Peak construction workforce: ${peak.toLocaleString()} (${peaks.map(m=>label(m)).join(', ')})`:'No construction workforce data in range',9,true);
+      const vals=range.map(m=>total('construction',m)),peak=Math.max(0,...vals),scale=Math.max(1,peak);
+      const peaks=peak>0?range.filter((m,i)=>vals[i]===peak):[];
+      const left=34,width=320,base=325,height=137,gap=width/range.length,bw=Math.max(3,Math.min(24,gap-2));
+      range.forEach((m,i)=>{
+        const x=left+i*gap;
+        // Selected (map) month: light-blue band behind the full column plus a blue outline.
+        if(m===selected){
+          const pad=Math.min(2,(gap-bw)/2+1);
+          p1.rect(x-pad,base,bw+pad*2,height+8,'#dbe9fb');
+          const h=vals[i]/scale*height;
+          p1.ops.push(`0.086 0.337 0.612 RG 1.4 w ${(x-pad).toFixed(2)} ${base} ${(bw+pad*2).toFixed(2)} ${(height+8).toFixed(2)} re S`);
+        }
+        // Same stacking order as the app: sites sorted by name, bottom to top.
+        let y=base;
+        for(const site of sortSites(sitesFor('construction',m).keys())){
+          const n=sitesFor('construction',m).get(site);
+          if(!(n>0))continue;
+          const h=n/scale*height;p1.rect(x,y,bw,h,colorFor(site));y+=h;
+        }
+        if(peaks.includes(m))p1.text(x+bw/2-3,base+height+11,'*',15,true,'#c72532');
+      });
+      p1.line(32,base-1,width+4);
+      // Month labels under every bar; thin out automatically for long ranges.
+      const step=Math.max(1,Math.ceil(range.length/14));
+      const short=m=>{const [y,n]=m.split('-').map(Number);return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][n-1]};
+      range.forEach((m,i)=>{
+        if(i%step && m!==selected)return;
+        const x=left+i*gap+bw/2;
+        const sel=m===selected;
+        p1.text(x-8,base-12,short(m),7,sel,sel?'#16569c':'#53697e');
+        if(m.endsWith('-01')||i===0)p1.text(x-9,base-21,m.slice(0,4),6.5,false,'#7a8a99');
+      });
+      p1.rect(32,base-40,8,8,'#dbe9fb');
+      p1.text(44,base-39,`Highlighted column = map month (${label(selected)})`,8,false,'#53697e');
+      p1.text(32,base-56,peaks.length?`*Peak construction workforce: ${peak.toLocaleString()} (${peaks.map(m=>label(m)).join(', ')})`:'No construction workforce data in range',9,true);
   } else {
     p1.text(32,505,`${TAB_NAMES[activeTab]} data and charts have not yet been configured.`,12);
     p1.text(32,486,'This report includes the selected map view only.',10);
@@ -591,26 +612,46 @@ async function makePdf() {
     p1.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x} ${y} cm /Im1 Do Q`);
   }else p1.text(390,420,'Map image not available.',12);
   p1.text(32,25,'Source: New Albany ArcGIS Online web map | Selected month as shown in application',8);
-  if(activeTab==='workforce'){
-    const p2=pdfPage();pages.push(p2);
-    p2.rect(0,560,792,52,'#123f73');p2.text(32,581,`Workforce Site Details | ${label(selected)}`,17,true,'#ffffff');
-    const categories=[['Construction','construction'],['Permanent','permanent'],['Future (information only)','future']];
-    categories.forEach(([title,type],i)=>{
-      const x=32+i*253;let y=535;
-      p2.text(x,y,title,12,true);y-=23;
-      const entries=[...sitesFor(type,selected)].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
-      let sum=0;
-      for(const [site,n] of entries){
-        if(y<54)break;
-        p2.text(x,y,site.slice(0,23),9);
-        p2.text(x+135,y,n?n.toLocaleString():'No Data',9);
-        if(n)sum+=n;
-        y-=16;
+    if(activeTab==='workforce'){
+      // Three category blocks, each with two sub-columns of [site | number].
+      const cats=[['Construction','construction',true],['Permanent','permanent',true],['Future (information only)','future',false]];
+      const blockW=243,subW=116,top=512,bottom=48,rowH=14.5;
+      const rowsPerCol=Math.floor((top-bottom)/rowH);
+      const perPage=rowsPerCol*2;
+      const lists=cats.map(([,type])=>sortSites(sitesFor(type,selected).keys()).map(s=>[s,sitesFor(type,selected).get(s)]));
+      const pageCount=Math.max(1,...lists.map(l=>Math.ceil((l.length+1)/perPage)));
+      const numW=(v,size)=>String(v).length*size*0.53; // Helvetica approx. width for right-aligning
+      for(let pg=0;pg<pageCount;pg++){
+        const p2=pdfPage();pages.push(p2);
+        p2.rect(0,560,792,52,'#123f73');
+        p2.text(32,581,`Workforce Site Details | ${label(selected)}${pageCount>1?` (${pg+1} of ${pageCount})`:''}`,17,true,'#ffffff');
+        cats.forEach(([title,type,withTotal],ci)=>{
+          const x0=32+ci*(blockW+12);
+          p2.text(x0,535,title+(pg>0?' (cont.)':''),12,true);
+          p2.rect(x0,529,blockW,1,'#b7c7d7');
+          const list=lists[ci],start=pg*perPage,slice=list.slice(start,start+perPage);
+          if(pg===0&&!list.length){p2.text(x0,top,'No sites for this month.',9,false,'#7a8a99');return;}
+          slice.forEach(([site,n],k)=>{
+            const col=Math.floor(k/rowsPerCol),row=k%rowsPerCol;
+            const x=x0+col*(subW+11),y=top-row*rowH;
+            const val=n?n.toLocaleString():'No Data';
+            p2.text(x,y,site.slice(0,14),8.5,false,'#243d55');
+            p2.text(x+subW-numW(val,8.5),y,val,8.5,false,n?'#243d55':'#8a98a6');
+          });
+          // Total sits after the last site, on the page where the list ends.
+          const end=list.length;
+          if(withTotal&&end>=start&&end<start+perPage){
+            const k=end-start,col=Math.floor(k/rowsPerCol),row=k%rowsPerCol;
+            const x=x0+col*(subW+11),y=top-row*rowH-3;
+            const sum=list.reduce((t,[,n])=>t+(n||0),0).toLocaleString();
+            p2.rect(x,y+10,subW,0.8,'#b7c7d7');
+            p2.text(x,y,'Total',9,true);
+            p2.text(x+subW-numW(sum,9)-1,y,sum,9,true);
+          }
+        });
+        p2.text(32,25,'Status determines category. Zero or blank counts show as No Data and are excluded from totals.',8,false,'#7a8a99');
       }
-      if(type!=='future'&&y>=50)p2.text(x,y-3,`Total: ${sum.toLocaleString()}`,10,true);
-      if(entries.length>27)p2.text(x,42,`Showing first ${Math.min(entries.length,27)} sites; see Excel for all.`,8);
-    });
-  }
+    }
   // PDF 1.4: write binary-safe objects and cross-reference offsets.
   const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
   const add=b=>{parts.push(b);length+=b.length};
