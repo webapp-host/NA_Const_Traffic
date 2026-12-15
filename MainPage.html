@@ -12,14 +12,12 @@ body{margin:0;font:14px Arial,sans-serif;color:#253e55;background:#edf2f7}
 button,select,input{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-
 /* Top bar */
 .top{height:64px;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 20px;background:#123f73;color:#fff}
 .top h1{font-size:19px;margin:0}
 .top small{display:block;font-size:11px;opacity:.8;margin-top:4px}
 .top button{background:#fff;color:#154e87;border:0;border-radius:7px;padding:10px 16px;font-weight:bold}
 .top button:disabled{opacity:.55;cursor:not-allowed}
-
 /* Layout */
 .app{display:flex;height:calc(100dvh - 64px);min-height:450px}
 .app.collapsed .side{display:none}
@@ -31,8 +29,12 @@ button{cursor:pointer}
 .tabs{display:flex;gap:5px}
 .tabs button{flex:1;border:0;border-radius:20px;padding:9px;background:#e7ebf0}
 .tabs button.active{background:#16569c;color:#fff}
+/* Generated Traffic sub-tabs */
+.subtabs{display:flex;border:1px solid #b8c9dc;border-radius:8px;overflow:hidden;margin-bottom:14px}
+.subtabs button{flex:1;border:0;background:#fff;color:#15569c;padding:8px 6px;font-size:12px;font-weight:bold}
+.subtabs button+button{border-left:1px solid #b8c9dc}
+.subtabs button.active{background:#e6f1ff;box-shadow:inset 0 -3px 0 #16569c}
 .content{padding:14px 16px 24px;overflow:auto;flex:1}
-
 /* Cards and headings */
 .card{border:1px solid #dbe3ed;border-radius:9px;padding:13px;margin-bottom:14px;background:#fff}
 /* Section blocks: blue header bar with white text */
@@ -50,13 +52,13 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .muted{font-size:12px;color:#64798c;line-height:1.5;margin:0 0 8px}
 .status{padding:9px;margin:8px 0;border-left:3px solid #16569c;background:#eef5ff;font-size:12px;white-space:pre-wrap}
 .status.error{border-color:#ba312a;background:#fff1ee}
-
 /* Summary */
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .filters label{font-size:11px;color:#536b80;display:flex;flex-direction:column;gap:5px}
 .filters select,.filters input{padding:7px;border:1px solid #b7c8da;border-radius:5px;max-width:175px;background:#fff}
 .showing{font-weight:bold;color:#15569c;margin:6px 0}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px solid #e2e8ef;padding:12px 0;margin:10px 0}
+.summary.two{grid-template-columns:repeat(2,1fr)}
 .summary span{display:block;font-size:10px;color:#63758b;text-transform:uppercase;margin-bottom:4px}
 .summary strong{font-size:20px;color:#16569c}
 .timeline{padding-top:4px}
@@ -65,7 +67,7 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .controls{display:flex;align-items:center;justify-content:center;gap:9px}
 .btn{border:1px solid #b8c9dc;background:#fff;border-radius:7px;color:#15569c;padding:8px 11px}
 .pill{background:#e6f1ff;color:#15569c;border-radius:18px;padding:7px 10px;font-size:12px;font-weight:bold}
-
+.linknote{font-size:11px;color:#687f93;text-align:center;margin-top:6px}
 /* Chart */
 .scroll{overflow-x:auto}
 .chart{height:210px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid #c9d6e3;padding:14px 2px 0}
@@ -76,9 +78,9 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .stack{width:100%;display:flex;flex-direction:column-reverse;overflow:hidden;min-height:0}
 .segment{width:100%;flex-shrink:0}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:#687f93;padding-top:7px}
-
 /* Tables */
 .row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #edf0f4;padding:7px 0;font-size:12px}
+.row.head{font-size:11px;font-weight:bold;color:#63758b;text-transform:uppercase;border-bottom:2px solid #dbe3ed}
 .name{display:flex;align-items:center;gap:8px}
 .swatch{width:13px;height:13px;border-radius:2px;flex-shrink:0;border:1px solid #0002}
 .swatch.gray{background:#969696}
@@ -89,7 +91,6 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .row.zoomed{background:#dcebff;outline:1px solid #16569c}
 .totalrow{font-weight:bold;border-top:2px solid #b7c7d7}
 .footnote{font-size:11px;color:#7a8a99;margin-top:5px}
-
 /* Map */
 .mapwrap{flex:1;min-width:0;position:relative}
 #mapView{height:100%;width:100%}
@@ -110,7 +111,6 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .clear-btn{display:flex;align-items:center;justify-content:center;font-size:15px}
 .layer-row input{accent-color:#16569c}
 .legend-panel{top:auto;bottom:16px;max-height:45%}
-
 /* Sign-in overlay, tooltip */
 .auth{position:fixed;inset:0;z-index:1000;background:#102a44b9;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
 .dialog{background:#fff;border-radius:13px;padding:28px;text-align:center;max-width:420px;box-shadow:0 20px 60px #0004}
@@ -119,7 +119,6 @@ h3{font-size:15px;color:#16569c;margin:0 0 8px}
 .primary{background:#16569c;color:#fff;border:0;border-radius:7px;padding:12px 20px;font-weight:bold}
 .tip{position:fixed;z-index:100;background:#173b5b;color:#fff;padding:8px 10px;border-radius:6px;pointer-events:none;white-space:pre-line;font-size:12px}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e9a641;outline-offset:1px}
-
 @media (max-width:800px){
   .top{padding:0 10px}.top h1{font-size:15px}
   .app{height:auto;flex-direction:column}
@@ -137,7 +136,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   </div>
   <button id="openExport" type="button" disabled>Export / Print &#9656;</button>
 </header>
-
 <div class="app">
   <aside class="side" id="sidePanel">
     <div class="side-head">
@@ -148,10 +146,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         <button type="button" data-tab="network">Network Traffic</button>
       </div>
     </div>
-
     <div class="content">
       <section id="workforce">
-
         <!-- 1. Workforce Summary (range, totals, and the month slider that drives everything) -->
         <div class="sec summary-sec">
           <h3 class="sec-head">Workforce Summary</h3>
@@ -186,10 +182,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
               <span id="pill" class="pill">&mdash;</span>
               <button id="next" type="button" class="btn" aria-label="Next month">&#9654;</button>
             </div>
+            <div class="linknote">Linked with the Generated Traffic month slider</div>
           </div>
           </div>
         </div>
-
         <!-- 2. Construction Workforce: chart + site table -->
         <div class="sec">
           <h3 class="sec-head">Construction Workforce <span class="tag">In Construction</span></h3>
@@ -204,13 +200,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
             <div id="constructionRows"></div>
           </div>
         </div>
-
         <!-- 3. Permanent Workforce -->
         <div class="sec perm-sec">
           <h3 class="sec-head">Permanent Workforce <span class="tag">Complete</span></h3>
           <div class="sec-body"><div id="permanentRows"></div></div>
         </div>
-
         <!-- 4. Future Sites -->
         <div class="sec future-sec">
           <h3 class="sec-head">Future Sites <span class="tag">Info only</span></h3>
@@ -220,21 +214,59 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
           </div>
         </div>
       </section>
-
       <section id="traffic" class="hidden">
-        <h3>Generated Traffic</h3><p class="muted">Reserved for future traffic analysis.</p>
+        <div class="subtabs" role="tablist" aria-label="Generated Traffic views">
+          <button type="button" class="active" data-sub="monthly" aria-pressed="true">Monthly Gate Counts</button>
+          <button type="button" data-sub="hourly" aria-pressed="false">Hourly Site Movements</button>
+        </div>
+        <!-- Monthly Gate Counts -->
+        <div id="trafficMonthly">
+          <div class="sec summary-sec">
+            <h3 class="sec-head">Construction Traffic Counts <span class="tag">Monthly</span></h3>
+            <div class="sec-body">
+              <p class="muted">Monthly gate counts totaled by street. This slider is linked to the Workforce slider and uses the same month range.</p>
+              <div id="trafficStatus" class="status error hidden" role="status"></div>
+              <div class="showing">Map showing: <span id="tCurrentMonth">Loading&hellip;</span></div>
+              <div class="summary two">
+                <div><span>Total Gate Count</span><strong id="tTotal">&mdash;</strong></div>
+                <div><span>Streets With Data</span><strong id="tStreets">&mdash;</strong></div>
+              </div>
+              <div class="timeline">
+                <div class="rangeends"><span id="tRangeStart"></span><span id="tRangeEnd"></span></div>
+                <input id="tSlider" class="range" type="range" min="0" max="0" value="0" disabled aria-label="Selected month for generated traffic">
+                <div class="controls">
+                  <button id="tPrev" type="button" class="btn" aria-label="Previous month">&#9664;</button>
+                  <button id="tPlay" type="button" class="btn">&#9654; Play</button>
+                  <span id="tPill" class="pill">&mdash;</span>
+                  <button id="tNext" type="button" class="btn" aria-label="Next month">&#9654;</button>
+                </div>
+                <div class="linknote">Linked with the Workforce month slider</div>
+              </div>
+              <div class="sub" style="margin-top:16px">Gate Count by Street</div>
+              <div id="trafficRows"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Hourly Site Movements (planned for 6.8) -->
+        <div id="trafficHourly" class="hidden">
+          <div class="sec">
+            <h3 class="sec-head">Hourly Site Movements <span class="tag">Coming in 6.8</span></h3>
+            <div class="sec-body">
+              <p class="muted">Planned: day-of-week selector, 30-minute time slider, arrivals/departures chart with employees-on-site line, peak-hour shading, summary cards, and site polygon shading.</p>
+            </div>
+          </div>
+        </div>
       </section>
       <section id="network" class="hidden">
         <h3>Network Traffic</h3><p class="muted">Reserved for roadway network analysis.</p>
       </section>
     </div>
   </aside>
-
   <main class="mapwrap">
     <button id="panelToggle" type="button" class="panel-toggle" aria-controls="sidePanel" aria-expanded="true" title="Hide data panel">&#9664;</button>
     <div id="mapView"></div>
     <div id="mapToast" class="maptoast hidden" role="status" aria-live="polite"></div>
-    <div class="mapbadge">Workforce map: <strong id="mapMonth">Loading&hellip;</strong></div>
+    <div class="mapbadge"><span id="mapLabel">Workforce map:</span> <strong id="mapMonth">Loading&hellip;</strong></div>
     <details class="map-panel" id="layersPanel">
       <summary>&#9783; Layers</summary>
       <div class="inner" id="layerControls"></div>
@@ -245,9 +277,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     </details>
   </main>
 </div>
-
 <div id="tooltip" class="tip hidden" role="tooltip"></div>
-
 <div id="auth" class="auth hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="dialog">
     <h2 id="authTitle">ArcGIS Sign-In Required</h2>
@@ -255,19 +285,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <button id="signin" type="button" class="primary">Sign in to ArcGIS Online</button>
   </div>
 </div>
-
 <script>
 'use strict';
-
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.6
+   NEW ALBANY DATA REVIEW - Version 6.7
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
      Complete            -> Permanent table, summary
      Future Construction -> Future table (information only)
+   6.7: Generated Traffic > Monthly Gate Counts
+     "Construction Traffic Counts" is filtered by month_start and
+     gate_count is totaled by STREET_NAME. The Workforce and Generated
+     Traffic sliders share one selected month and stay in sync.
    ========================================================= */
-
 const CFG = {
   webmap: '88de87d1156d44159493d05a2394e285',
   client: 'wgqNY2ScbZlriBhT',
@@ -279,6 +310,13 @@ const CFG = {
   },
   // Map-only layers that follow the time slider but never feed tables or totals.
   monthOnly: ['No Workforce Data', 'Work Force Heat Map'],
+  // Generated Traffic > Monthly Gate Counts
+  traffic: {
+    layer: 'Construction Traffic Counts',
+    street: 'STREET_NAME',
+    count: 'gate_count',
+    month: 'month_start'
+  },
   // Top-level layer group shown by each section (other two section groups are hidden).
   sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
   // Opening zoom and the Zoom Extents button: all features of these layers, all months.
@@ -297,9 +335,7 @@ const CFG = {
   status: 'status'
 };
 const TYPES = ['construction', 'permanent', 'future'];
-
 const $ = id => document.getElementById(id);
-
 const S = {
   // byMonth[type]: Map(month -> Map(site -> count|null)); null means No Data
   byMonth: { construction: new Map(), permanent: new Map(), future: new Map() },
@@ -309,11 +345,12 @@ const S = {
   timer: null, loaded: false, view: null, highlight: null, zoomed: null,
   monthOnly: [], // [{ layer, base }]
   section: 'workforce', sectionVis: {}, items: [], originalVis: new Map(), userMoved: false,
-  exportWindow: null, exportId: null
+  exportWindow: null, exportId: null,
+  // Generated Traffic: byMonth = Map(month -> Map(street -> gate total|null)); streets = every street in the layer
+  traffic: { layer: null, base: '', fields: null, byMonth: new Map(), streets: [], error: '' },
+  trafficSub: 'monthly'
 };
-
 const FALLBACK = ['#d6a34c','#6552d4','#56d76c','#4fc4e2','#e75b98','#365c94','#35824b','#99605b','#d15dd6','#743b83'];
-
 /* ---------- utilities ---------- */
 function note(text, error = false) {
   const el = $('status');
@@ -358,7 +395,6 @@ function sortSites(arr) {
   return [...arr].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 const norm = s => String(s ?? '').trim().toLowerCase();
-
 /* ---------- colors read from the construction layer's map symbology ---------- */
 function rgbFromColor(c) {
   if (!c) return null;
@@ -403,8 +439,6 @@ function colorFor(site) {
   }
   return S.colors.get(site);
 }
-
-
 /* ---------- status matching (tolerant of spelling and coded-value domains) ---------- */
 const statusKey = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function statusDecoder(layer) {
@@ -426,7 +460,6 @@ function describeSeen(type) {
   const list = [...SEEN[type]].map(([v, n]) => `"${v}" (${n})`);
   return list.length ? list.join(', ') : 'no records returned';
 }
-
 /* ---------- data loading ---------- */
 async function queryLayer(layer, where) {
   const ids = await layer.queryObjectIds({ where: where || '1=1' });
@@ -469,7 +502,110 @@ function total(type, m) {
   for (const v of sitesFor(type, m).values()) if (v) sum += v;
   return sum;
 }
-
+/* ---------- Generated Traffic: Construction Traffic Counts ---------- */
+function fieldName(layer, wanted) {
+  // Returns the layer's actual field name (case-insensitive match), or null.
+  return (layer.fields || []).find(f => f.name.toLowerCase() === wanted.toLowerCase())?.name || null;
+}
+async function loadTraffic(warnings) {
+  const T = S.traffic;
+  const layer = findLayer(S.allLayers, CFG.traffic.layer);
+  if (!layer) { T.error = `Layer "${CFG.traffic.layer}" was not found in the web map.`; warnings.push(T.error); return; }
+  await layer.load();
+  const f = { street: fieldName(layer, CFG.traffic.street), count: fieldName(layer, CFG.traffic.count), month: fieldName(layer, CFG.traffic.month) };
+  const missing = Object.entries(f).filter(([, v]) => !v).map(([k]) => CFG.traffic[k]);
+  if (missing.length) { T.error = `"${CFG.traffic.layer}" is missing field(s): ${missing.join(', ')}.`; warnings.push(T.error); return; }
+  T.layer = layer;
+  T.fields = f;
+  T.base = layer.definitionExpression || '';
+  const ids = await layer.queryObjectIds({ where: T.base || '1=1' });
+  const streets = new Set();
+  for (let i = 0; i < (ids || []).length; i += 200) {
+    const r = await layer.queryFeatures({ objectIds: ids.slice(i, i + 200), outFields: [f.street, f.count, f.month], returnGeometry: false });
+    for (const { attributes: a } of r.features) {
+      const m = key(a[f.month]);
+      const street = String(a[f.street] ?? '').trim();
+      if (!street) continue;
+      streets.add(street);
+      if (!m) continue;
+      if (!T.byMonth.has(m)) T.byMonth.set(m, new Map());
+      const byStreet = T.byMonth.get(m);
+      const raw = a[f.count], n = Number(raw);
+      const valid = raw !== null && raw !== undefined && raw !== '' && Number.isFinite(n) && n > 0;
+      const prev = byStreet.has(street) ? byStreet.get(street) : null;
+      byStreet.set(street, valid ? (prev || 0) + n : prev); // all segments with the same street are summed
+    }
+  }
+  T.streets = sortSites(streets);
+  console.info(`"${layer.title}": ${ids?.length || 0} segments, ${T.streets.length} streets, ${T.byMonth.size} months.`);
+}
+function trafficFor(m) {
+  // Every street in the layer, in order; null = No Data for that month.
+  const byStreet = S.traffic.byMonth.get(m) || new Map();
+  return S.traffic.streets.map(s => [s, byStreet.get(s) || null]);
+}
+function renderTraffic(m) {
+  const root = $('trafficRows');
+  root.replaceChildren();
+  const T = S.traffic;
+  $('tCurrentMonth').textContent = fmt(m);
+  $('tPill').textContent = fmt(m, true);
+  if (!T.layer) {
+    $('trafficStatus').textContent = T.error || 'Construction Traffic Counts is not available.';
+    $('trafficStatus').classList.remove('hidden');
+    $('tTotal').textContent = '\u2014';
+    $('tStreets').textContent = '\u2014';
+    return;
+  }
+  $('trafficStatus').classList.add('hidden');
+  const rows = trafficFor(m);
+  let sum = 0, withData = 0;
+  const head = document.createElement('div');
+  head.className = 'row head';
+  head.innerHTML = '<span>Street</span><span>Gate Count</span>';
+  root.append(head);
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'No streets found in Construction Traffic Counts.';
+    root.append(p);
+  }
+  for (const [street, n] of rows) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('span');
+    name.textContent = street;
+    const val = document.createElement('strong');
+    if (n) { val.textContent = n.toLocaleString(); sum += n; withData++; }
+    else { val.textContent = 'No Data'; val.className = 'nodata'; }
+    row.append(name, val);
+    root.append(row);
+  }
+  if (rows.length) {
+    const row = document.createElement('div');
+    row.className = 'row totalrow';
+    const t = document.createElement('span'); t.textContent = 'Total (all streets)';
+    const v = document.createElement('strong'); v.textContent = withData ? sum.toLocaleString() : 'No Data';
+    if (!withData) v.className = 'nodata';
+    row.append(t, v);
+    root.append(row);
+    const noData = rows.length - withData;
+    if (noData && withData) {
+      const f = document.createElement('div');
+      f.className = 'footnote';
+      f.textContent = `${noData} street${noData === 1 ? '' : 's'} with No Data excluded from the total.`;
+      root.append(f);
+    }
+  }
+  $('tTotal').textContent = withData ? sum.toLocaleString() : 'No Data';
+  $('tStreets').textContent = `${withData} of ${rows.length}`;
+}
+/* ---------- map label follows the active section ---------- */
+function updateBadge() {
+  const traffic = S.section === 'traffic';
+  $('mapLabel').textContent = traffic ? 'Generated Traffic Map:' : 'Workforce map:';
+  if (S.selected) $('mapMonth').textContent = fmt(S.selected);
+}
 /* ---------- date range ---------- */
 function setupRange() {
   const all = TYPES.flatMap(t => [...S.byMonth[t].keys()]).sort();
@@ -506,7 +642,6 @@ function applyRange() {
   drawChart();
   select(S.visible.indexOf(S.selected));
 }
-
 /* ---------- chart (In Construction only) ---------- */
 function showTip(e, text) {
   const t = $('tooltip');
@@ -559,12 +694,14 @@ function drawChart() {
     $('axis').append(el);
   }
   $('peak').textContent = max > 0 ? `*Peak construction workforce in range: ${max.toLocaleString()} (${peakMonths.map(m => fmt(m)).join(', ')})` : 'No reported construction workforce in this range.';
-  $('slider').max = S.visible.length - 1;
-  $('slider').disabled = false;
-  $('rangeStart').textContent = fmt(S.visible[0], true);
-  $('rangeEnd').textContent = fmt(S.visible.at(-1), true);
+  // Both sliders share the Workforce month range.
+  for (const [slider, start, end] of [['slider', 'rangeStart', 'rangeEnd'], ['tSlider', 'tRangeStart', 'tRangeEnd']]) {
+    $(slider).max = S.visible.length - 1;
+    $(slider).disabled = false;
+    $(start).textContent = fmt(S.visible[0], true);
+    $(end).textContent = fmt(S.visible.at(-1), true);
+  }
 }
-
 /* ---------- site tables ---------- */
 function renderTable(containerId, type, m, { swatch, showTotal }) {
   const root = $(containerId);
@@ -629,8 +766,6 @@ function renderTable(containerId, type, m, { swatch, showTotal }) {
     }
   }
 }
-
-
 /* ---------- click a table row to zoom to that site ---------- */
 function clearHighlight() {
   S.highlight?.remove();
@@ -690,10 +825,9 @@ async function zoomToSite(type, site, rowEl) {
     if (e?.name !== 'AbortError') { console.error(e); note('Unable to zoom to ' + site + ': ' + (e.message || e), true); }
   }
 }
-
-/* ---------- month selection drives map + all sections ---------- */
-function whereMonth(m) {
-  return `${CFG.month} >= TIMESTAMP '${m}-01 00:00:00' AND ${CFG.month} < TIMESTAMP '${add(m, 1)}-01 00:00:00'`;
+/* ---------- month selection drives map + all sections (both sliders) ---------- */
+function whereMonth(m, field = CFG.month) {
+  return `${field} >= TIMESTAMP '${m}-01 00:00:00' AND ${field} < TIMESTAMP '${add(m, 1)}-01 00:00:00'`;
 }
 function select(i) {
   if (!S.visible.length) return;
@@ -701,29 +835,28 @@ function select(i) {
   const m = S.visible[idx];
   S.selected = m;
   $('currentMonth').textContent = fmt(m);
-  $('mapMonth').textContent = fmt(m);
+  updateBadge();
   $('pill').textContent = fmt(m, true);
+  // Keep both sliders on the same month.
   $('slider').value = idx;
-
+  $('tSlider').value = idx;
   const c = total('construction', m), p = total('permanent', m);
   $('constructionTotal').textContent = c.toLocaleString();
   $('permanentTotal').textContent = p.toLocaleString();
   $('combinedTotal').textContent = (c + p).toLocaleString();
-
   for (const bar of $('chart').children) {
     const on = Number(bar.dataset.i) === idx;
     bar.classList.toggle('active', on);
     bar.setAttribute('aria-pressed', String(on));
   }
   $('chart').children[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
   if (S.highlight) clearHighlight();
   const keepZoom = S.zoomed && sitesFor(S.zoomed.type, m).has(S.zoomed.site) ? S.zoomed : null;
   S.zoomed = keepZoom;
   renderTable('constructionRows', 'construction', m, { swatch: (el, s) => { el.style.backgroundColor = colorFor(s); }, showTotal: true });
   renderTable('permanentRows', 'permanent', m, { swatch: el => el.classList.add('gray'), showTotal: true });
   renderTable('futureRows', 'future', m, { swatch: el => el.classList.add('hatch'), showTotal: false });
-
+  renderTraffic(m);
   for (const type of TYPES) {
     const layer = S.layers[type];
     if (!layer) continue;
@@ -731,6 +864,11 @@ function select(i) {
   }
   for (const { layer, base } of S.monthOnly) {
     layer.definitionExpression = base ? `(${base}) AND (${whereMonth(m)})` : whereMonth(m);
+  }
+  const T = S.traffic;
+  if (T.layer) {
+    const w = whereMonth(m, T.fields.month);
+    T.layer.definitionExpression = T.base ? `(${T.base}) AND (${w})` : w;
   }
   // Re-highlight the zoomed site for the new month without moving the map.
   if (keepZoom) reHighlight(keepZoom);
@@ -745,22 +883,28 @@ async function reHighlight({ type, site }) {
     if (res.features.length) S.highlight = lv.highlight(res.features);
   } catch (e) { console.warn(e); }
 }
-
-/* ---------- controls ---------- */
+/* ---------- controls (Workforce and Generated Traffic share one timer) ---------- */
 function stop() {
   if (S.timer) clearInterval(S.timer);
   S.timer = null;
   $('play').textContent = '\u25B6 Play';
+  $('tPlay').textContent = '\u25B6 Play';
 }
-$('slider').addEventListener('input', e => select(e.target.value));
-$('prev').addEventListener('click', () => select(Number($('slider').value) - 1));
-$('next').addEventListener('click', () => select(Number($('slider').value) + 1));
-$('play').addEventListener('click', () => {
+function togglePlay() {
   if (S.timer) { stop(); return; }
   if (!S.visible.length) return;
   S.timer = setInterval(() => select((Number($('slider').value) + 1) % S.visible.length), 1200);
   $('play').textContent = '\u2161 Pause';
-});
+  $('tPlay').textContent = '\u2161 Pause';
+}
+$('slider').addEventListener('input', e => select(e.target.value));
+$('tSlider').addEventListener('input', e => select(e.target.value));
+$('prev').addEventListener('click', () => select(Number($('slider').value) - 1));
+$('next').addEventListener('click', () => select(Number($('slider').value) + 1));
+$('tPrev').addEventListener('click', () => select(Number($('slider').value) - 1));
+$('tNext').addEventListener('click', () => select(Number($('slider').value) + 1));
+$('play').addEventListener('click', togglePlay);
+$('tPlay').addEventListener('click', togglePlay);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 for (const id of ['rangeMode', 'yearSelect', 'fromMonth', 'toMonth']) {
   $(id).addEventListener('change', () => { stop(); applyRange(); });
@@ -770,9 +914,21 @@ for (const b of document.querySelectorAll('[data-tab]')) {
     for (const x of document.querySelectorAll('[data-tab]')) x.classList.toggle('active', x === b);
     for (const id of ['workforce', 'traffic', 'network']) $(id).classList.toggle('hidden', id !== b.dataset.tab);
     enterSection(b.dataset.tab);
+    updateBadge();
   });
 }
-
+for (const b of document.querySelectorAll('[data-sub]')) {
+  b.addEventListener('click', () => {
+    S.trafficSub = b.dataset.sub;
+    for (const x of document.querySelectorAll('[data-sub]')) {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    }
+    $('trafficMonthly').classList.toggle('hidden', S.trafficSub !== 'monthly');
+    $('trafficHourly').classList.toggle('hidden', S.trafficSub !== 'hourly');
+    updateBadge();
+  });
+}
 /* ---------- section map defaults (session only; a browser refresh resets) ----------
    First visit to a section: show its layer group, hide the other two section groups,
    show every other top-level layer/group (except "Not Used"), and zoom to the
@@ -828,6 +984,7 @@ function baseWhere(layer) {
   for (const t of TYPES) if (S.layers[t] === layer) return S.base[t] || '1=1';
   const mo = S.monthOnly.find(x => x.layer === layer);
   if (mo) return mo.base || '1=1';
+  if (S.traffic.layer === layer) return S.traffic.base || '1=1';
   return layer.definitionExpression || '1=1';
 }
 function layerQueryUrl(layer) {
@@ -921,7 +1078,6 @@ function enterSection(section) {
   S.section = section;
   return zoom;
 }
-
 /* ---------- collapsible data panel ---------- */
 $('panelToggle').addEventListener('click', () => {
   const collapsed = document.querySelector('.app').classList.toggle('collapsed');
@@ -932,7 +1088,6 @@ $('panelToggle').addEventListener('click', () => {
   $('tooltip').classList.add('hidden');
   // MapView resizes with its container; nothing else needed.
 });
-
 /* ---------- clear map selection ---------- */
 function clearSelection() {
   clearHighlight();
@@ -943,13 +1098,11 @@ function clearSelection() {
     else if (S.view.popup) S.view.popup.close?.();
   }
 }
-
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('auth').classList.contains('hidden')) return;
   clearSelection();
 });
-
 /* ---------- floating layer list ---------- */
 const HIDDEN_LAYER_TITLES = ['not used']; // matched case-insensitively
 const hiddenInList = item => HIDDEN_LAYER_TITLES.includes(String(item.title || '').trim().toLowerCase());
@@ -969,7 +1122,6 @@ function layerNode(item, depth) {
   box.addEventListener('change', () => { item.visible = box.checked; });
   const text = document.createElement('span');
   text.textContent = item.title || item.id || 'Untitled layer';
-
   if (!kids) {
     const row = document.createElement('label');
     row.className = 'layer-row';
@@ -1001,25 +1153,36 @@ function buildLayerList() {
   if (!top.length) { root.textContent = 'No operational layers in this map.'; return; }
   for (const item of top) root.append(layerNode(item, 0));
 }
-
 /* ---------- Export Center handoff (data + map PNG only; never credentials) ---------- */
 function serialize(type) {
   return [...S.byMonth[type]].map(([m, sites]) => [m, [...sites]]);
+}
+function activeTab() {
+  return document.querySelector('.tabs button.active')?.dataset.tab || 'workforce';
 }
 function exportPayload() {
   return {
     start: S.visible[0],
     end: S.visible.at(-1),
-      selected: S.selected,
-      activeTab: document.querySelector('.tabs button.active')?.dataset.tab || 'workforce',
-      data: { construction: serialize('construction'), permanent: serialize('permanent'), future: serialize('future') },
+    selected: S.selected,
+    activeTab: activeTab(),
+    activeSub: S.trafficSub,
+    data: { construction: serialize('construction'), permanent: serialize('permanent'), future: serialize('future') },
+    traffic: {
+      available: !!S.traffic.layer,
+      error: S.traffic.error || '',
+      layer: CFG.traffic.layer,
+      streets: S.traffic.streets,
+      byMonth: [...S.traffic.byMonth].map(([m, streets]) => [m, [...streets]])
+    },
     colors: [...S.colors],
     visibleLayers: S.allLayers
       .filter(l => l.type === 'feature' && l.visible)
       .map(l => ({
         title: l.title, url: l.url, layerId: l.layerId,
         definitionExpression: l.definitionExpression || '',
-        isWorkforce: Object.values(S.layers).includes(l)
+        isWorkforce: Object.values(S.layers).includes(l),
+        isTraffic: l === S.traffic.layer
       }))
   };
 }
@@ -1047,22 +1210,20 @@ $('openExport').addEventListener('click', () => {
   url.searchParams.set('end', S.visible.at(-1));
   url.searchParams.set('selected', S.selected);
   url.searchParams.set('handoff', S.exportId);
-  url.searchParams.set('tab', document.querySelector('.tabs button.active')?.dataset.tab || 'workforce');
+  url.searchParams.set('tab', activeTab());
+  url.searchParams.set('sub', S.trafficSub);
   S.exportWindow = window.open(url.href, '_blank');
   if (!S.exportWindow) note('Allow pop-ups for this site to open the Export Center.', true);
 });
-
 /* ---------- ArcGIS: OAuth, map, layers ---------- */
 require([
   'esri/WebMap', 'esri/views/MapView', 'esri/widgets/Home', 'esri/widgets/Legend',
   'esri/identity/OAuthInfo', 'esri/identity/IdentityManager'
 ], function (WebMap, MapView, Home, Legend, OAuthInfo, esriId) {
-
   esriId.registerOAuthInfos([new OAuthInfo({
     appId: CFG.client, portalUrl: 'https://www.arcgis.com',
     popup: true, popupCallbackUrl: CFG.callback, flowType: 'auto'
   })]);
-
   // Saved session (up to 12 h, unexpired tokens only). Tokens stay on this origin.
   const STORE = 'NA_DataReview_OAuth_' + CFG.client;
   function clearSession() { try { localStorage.removeItem(STORE); } catch (e) {} }
@@ -1083,13 +1244,11 @@ require([
     } catch (e) { console.warn('Session storage unavailable', e); }
   }
   restoreSession();
-
   function requireFields(layer) {
     const names = new Set((layer.fields || []).map(f => f.name.toLowerCase()));
     const missing = [CFG.site, CFG.month, CFG.count, CFG.status].filter(f => !names.has(f.toLowerCase()));
     if (missing.length) throw Error(`Layer "${layer.title}" is missing field(s): ${missing.join(', ')}`);
   }
-
   async function load() {
     if (S.loaded) return;
     try {
@@ -1114,27 +1273,25 @@ require([
           if (g) await selectFromMap(g);
         } catch (e) { console.warn('Map selection failed', e); }
       });
-        const extentBtn = document.createElement('button');
-        extentBtn.type = 'button';
-        extentBtn.className = 'esri-widget esri-widget--button clear-btn';
-        extentBtn.title = 'Zoom to workforce extent';
-        extentBtn.setAttribute('aria-label', 'Zoom to the extent of all workforce sites');
-        extentBtn.innerHTML = '<span class="esri-icon-zoom-out-fixed" aria-hidden="true"></span>';
-        extentBtn.addEventListener('click', () => zoomToWorkforceExtent('button')); // map view only; layers untouched
-        view.ui.add(extentBtn, 'top-left');
+      const extentBtn = document.createElement('button');
+      extentBtn.type = 'button';
+      extentBtn.className = 'esri-widget esri-widget--button clear-btn';
+      extentBtn.title = 'Zoom to workforce extent';
+      extentBtn.setAttribute('aria-label', 'Zoom to the extent of all workforce sites');
+      extentBtn.innerHTML = '<span class="esri-icon-zoom-out-fixed" aria-hidden="true"></span>';
+      extentBtn.addEventListener('click', () => zoomToWorkforceExtent('button')); // map view only; layers untouched
+      view.ui.add(extentBtn, 'top-left');
       view.ui.add(clearBtn, 'top-left');
       const moved = () => { S.userMoved = true; };
       const h1 = view.on('drag', e => { if (e.action === 'start') moved(); }), h2 = view.on('mouse-wheel', moved);
       // Only guards the opening load; section first-visits after that may zoom.
       S.releaseMoveGuard = () => { h1.remove(); h2.remove(); S.userMoved = false; };
       new Legend({ view, container: 'legendContent' });
-
       S.allLayers = walk(map.layers);
       for (const type of TYPES) S.layers[type] = findLayer(S.allLayers, CFG.layers[type]) || null;
       if (!S.layers.construction || !S.layers.permanent) {
         throw Error(`Required layer missing: ${!S.layers.construction ? CFG.layers.construction : CFG.layers.permanent}`);
       }
-
       const present = TYPES.filter(t => S.layers[t]);
       await Promise.all(present.map(t => S.layers[t].load()));
       for (const t of present) {
@@ -1143,18 +1300,15 @@ require([
         const of = S.layers[t].outFields || [];
         if (!of.includes('*') && !of.includes(CFG.site)) S.layers[t].outFields = [...of, CFG.site];
       }
-
       if (!readColors(S.layers.construction)) {
         console.warn('Construction layer is not symbolized by unique values; fallback chart colors will be used.');
       }
-
       const warnings = [];
       for (const t of present) {
         const matched = ingest(await queryLayer(S.layers[t], S.base[t]), t, statusDecoder(S.layers[t]));
         console.info(`"${S.layers[t].title}" status values: ${describeSeen(t)}; matched ${matched}.`);
         if (!matched) warnings.push(`No records in "${S.layers[t].title}" matched ${CFG.statuses[t].map(v => '"' + v + '"').join(' / ')}. Status values found: ${describeSeen(t)}.`);
       }
-
       for (const title of CFG.monthOnly) {
         const layer = findLayer(S.allLayers, title);
         if (!layer) { warnings.push(`"${title}" was not found in the web map.`); continue; }
@@ -1163,7 +1317,8 @@ require([
         if (!hasMonth) { warnings.push(`"${title}" has no ${CFG.month} field, so it is not filtered by month.`); continue; }
         S.monthOnly.push({ layer, base: layer.definitionExpression || '' });
       }
-
+      try { await loadTraffic(warnings); }
+      catch (e) { console.error(e); S.traffic.layer = null; S.traffic.error = 'Unable to load Construction Traffic Counts: ' + (e.message || e); warnings.push(S.traffic.error); }
       setupRange();
       await Promise.allSettled(map.allLayers.toArray().map(l => l.load?.()));
       S.items = collectItems();
@@ -1182,7 +1337,6 @@ require([
       note('Unable to load workforce data: ' + (e.message || e), true);
     }
   }
-
   $('signin').addEventListener('click', async () => {
     try {
       $('auth').classList.add('hidden');
@@ -1195,7 +1349,6 @@ require([
       $('auth').classList.remove('hidden');
     }
   });
-
   esriId.checkSignInStatus('https://www.arcgis.com/sharing').then(
     () => { saveSession(); load(); },
     () => { clearSession(); note('Sign in to ArcGIS Online to access protected workforce data.'); $('auth').classList.remove('hidden'); $('signin').focus(); }
