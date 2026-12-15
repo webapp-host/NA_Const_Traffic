@@ -247,10 +247,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
             </div>
           </div>
         </div>
-        <!-- Hourly Site Movements (planned for 6.8) -->
+        <!-- Hourly Site Movements (planned) -->
         <div id="trafficHourly" class="hidden">
           <div class="sec">
-            <h3 class="sec-head">Hourly Site Movements <span class="tag">Coming in 6.8</span></h3>
+            <h3 class="sec-head">Hourly Site Movements <span class="tag">Coming soon</span></h3>
             <div class="sec-body">
               <p class="muted">Planned: day-of-week selector, 30-minute time slider, arrivals/departures chart with employees-on-site line, peak-hour shading, summary cards, and site polygon shading.</p>
             </div>
@@ -288,7 +288,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <script>
 'use strict';
 /* =========================================================
-   NEW ALBANY DATA REVIEW - Version 6.7
+   NEW ALBANY DATA REVIEW - Version 6.9
    All workforce values come from the polygon layers.
    Status decides the category:
      In Construction     -> chart, Construction table, summary
@@ -298,6 +298,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
      "Construction Traffic Counts" is filtered by month_start and
      gate_count is totaled by STREET_NAME. The Workforce and Generated
      Traffic sliders share one selected month and stay in sync.
+   6.8: "Construction Traffic Gate Counts" (points, Generated Traffic group)
+     is filtered by the linked month sliders. Map only; tables and totals
+     still come from the Construction Traffic Counts lines.
+   6.9: Street totals use total_gate_count. Map-only layer renamed to
+     \"No Workforce Data - Under Construction\".
    ========================================================= */
 const CFG = {
   webmap: '88de87d1156d44159493d05a2394e285',
@@ -309,13 +314,15 @@ const CFG = {
     future: 'Future Construction Site'
   },
   // Map-only layers that follow the time slider but never feed tables or totals.
-  monthOnly: ['No Workforce Data', 'Work Force Heat Map'],
+  monthOnly: ['No Workforce Data - Under Construction', 'Work Force Heat Map'],
   // Generated Traffic > Monthly Gate Counts
   traffic: {
     layer: 'Construction Traffic Counts',
     street: 'STREET_NAME',
-    count: 'gate_count',
-    month: 'month_start'
+    count: 'total_gate_count',
+    month: 'month_start',
+    // Map-only traffic layers filtered by the same month (no table or totals).
+    monthOnly: ['Construction Traffic Gate Counts']
   },
   // Top-level layer group shown by each section (other two section groups are hidden).
   sectionGroups: { workforce: 'Workforce', traffic: 'Generated Traffic', network: 'Network Traffic' },
@@ -343,11 +350,11 @@ const S = {
   months: [], visible: [], selected: null,
   layers: {}, base: {}, allLayers: [],
   timer: null, loaded: false, view: null, highlight: null, zoomed: null,
-  monthOnly: [], // [{ layer, base }]
+  monthOnly: [], // [{ layer, base, field }] - every map-only month-filtered layer (workforce and traffic)
   section: 'workforce', sectionVis: {}, items: [], originalVis: new Map(), userMoved: false,
   exportWindow: null, exportId: null,
   // Generated Traffic: byMonth = Map(month -> Map(street -> gate total|null)); streets = every street in the layer
-  traffic: { layer: null, base: '', fields: null, byMonth: new Map(), streets: [], error: '' },
+  traffic: { layer: null, base: '', fields: null, byMonth: new Map(), streets: [], error: '', mapOnly: [] },
   trafficSub: 'monthly'
 };
 const FALLBACK = ['#d6a34c','#6552d4','#56d76c','#4fc4e2','#e75b98','#365c94','#35824b','#99605b','#d15dd6','#743b83'];
@@ -502,11 +509,22 @@ function total(type, m) {
   for (const v of sitesFor(type, m).values()) if (v) sum += v;
   return sum;
 }
-/* ---------- Generated Traffic: Construction Traffic Counts ---------- */
+/* ---------- map-only month-filtered layers ---------- */
 function fieldName(layer, wanted) {
   // Returns the layer's actual field name (case-insensitive match), or null.
   return (layer.fields || []).find(f => f.name.toLowerCase() === wanted.toLowerCase())?.name || null;
 }
+async function addMonthOnly(title, wantedField, warnings, bucket) {
+  const layer = findLayer(S.allLayers, title);
+  if (!layer) { warnings.push(`"${title}" was not found in the web map.`); return; }
+  await layer.load();
+  const field = fieldName(layer, wantedField);
+  if (!field) { warnings.push(`"${title}" has no ${wantedField} field, so it is not filtered by month.`); return; }
+  const entry = { layer, base: layer.definitionExpression || '', field };
+  S.monthOnly.push(entry);
+  bucket?.push(layer);
+}
+/* ---------- Generated Traffic: Construction Traffic Counts ---------- */
 async function loadTraffic(warnings) {
   const T = S.traffic;
   const layer = findLayer(S.allLayers, CFG.traffic.layer);
@@ -862,8 +880,10 @@ function select(i) {
     if (!layer) continue;
     layer.definitionExpression = S.base[type] ? `(${S.base[type]}) AND (${whereMonth(m)})` : whereMonth(m);
   }
-  for (const { layer, base } of S.monthOnly) {
-    layer.definitionExpression = base ? `(${base}) AND (${whereMonth(m)})` : whereMonth(m);
+  // Map-only layers: No Workforce Data - Under Construction, Work Force Heat Map, Construction Traffic Gate Counts
+  for (const { layer, base, field } of S.monthOnly) {
+    const w = whereMonth(m, field);
+    layer.definitionExpression = base ? `(${base}) AND (${w})` : w;
   }
   const T = S.traffic;
   if (T.layer) {
@@ -1018,12 +1038,6 @@ async function serverExtent(layer, queryApi) {
     return { reason: 'query failed: ' + (err.message || err) };
   }
 }
-function groupLeaves(group) {
-  const out = [];
-  const visit = l => { const k = l.layers || l.sublayers; if (k && k.length) k.forEach(visit); else out.push(l); };
-  if (group) visit(group);
-  return out;
-}
 let workforceExtent = null; // cached once found; reused by the Zoom Extents button
 async function computeWorkforceExtent() {
   if (workforceExtent) return { extent: workforceExtent };
@@ -1086,7 +1100,6 @@ $('panelToggle').addEventListener('click', () => {
   btn.title = collapsed ? 'Show data panel' : 'Hide data panel';
   btn.setAttribute('aria-expanded', String(!collapsed));
   $('tooltip').classList.add('hidden');
-  // MapView resizes with its container; nothing else needed.
 });
 /* ---------- clear map selection ---------- */
 function clearSelection() {
@@ -1107,7 +1120,6 @@ document.addEventListener('keydown', e => {
 const HIDDEN_LAYER_TITLES = ['not used']; // matched case-insensitively
 const hiddenInList = item => HIDDEN_LAYER_TITLES.includes(String(item.title || '').trim().toLowerCase());
 function childItems(item) {
-  // Group layers expose .layers; map image / tile layers expose .sublayers.
   const c = item.layers || item.sublayers;
   const list = c && c.length ? [...c.toArray()].reverse().filter(x => !hiddenInList(x)) : [];
   return list.length ? list : null; // top of list = top of map
@@ -1182,7 +1194,8 @@ function exportPayload() {
         title: l.title, url: l.url, layerId: l.layerId,
         definitionExpression: l.definitionExpression || '',
         isWorkforce: Object.values(S.layers).includes(l),
-        isTraffic: l === S.traffic.layer
+        // Traffic lines and gate points are pre-checked for KMZ on the Generated Traffic tab.
+        isTraffic: l === S.traffic.layer || S.traffic.mapOnly.includes(l)
       }))
   };
 }
@@ -1261,7 +1274,6 @@ require([
       const clearBtn = document.createElement('button');
       clearBtn.type = 'button';
       clearBtn.className = 'esri-widget esri-widget--button clear-btn';
-      clearBtn.title = 'Clear selection';
       clearBtn.setAttribute('aria-label', 'Clear map selection');
       clearBtn.innerHTML = '<span class="esri-icon-erase" aria-hidden="true"></span>';
       clearBtn.addEventListener('click', clearSelection);
@@ -1284,7 +1296,6 @@ require([
       view.ui.add(clearBtn, 'top-left');
       const moved = () => { S.userMoved = true; };
       const h1 = view.on('drag', e => { if (e.action === 'start') moved(); }), h2 = view.on('mouse-wheel', moved);
-      // Only guards the opening load; section first-visits after that may zoom.
       S.releaseMoveGuard = () => { h1.remove(); h2.remove(); S.userMoved = false; };
       new Legend({ view, container: 'legendContent' });
       S.allLayers = walk(map.layers);
@@ -1310,12 +1321,12 @@ require([
         if (!matched) warnings.push(`No records in "${S.layers[t].title}" matched ${CFG.statuses[t].map(v => '"' + v + '"').join(' / ')}. Status values found: ${describeSeen(t)}.`);
       }
       for (const title of CFG.monthOnly) {
-        const layer = findLayer(S.allLayers, title);
-        if (!layer) { warnings.push(`"${title}" was not found in the web map.`); continue; }
-        await layer.load();
-        const hasMonth = (layer.fields || []).some(f => f.name.toLowerCase() === CFG.month.toLowerCase());
-        if (!hasMonth) { warnings.push(`"${title}" has no ${CFG.month} field, so it is not filtered by month.`); continue; }
-        S.monthOnly.push({ layer, base: layer.definitionExpression || '' });
+        try { await addMonthOnly(title, CFG.month, warnings); }
+        catch (e) { console.error(e); warnings.push(`Unable to load "${title}": ${e.message || e}`); }
+      }
+      for (const title of CFG.traffic.monthOnly) {
+        try { await addMonthOnly(title, CFG.traffic.month, warnings, S.traffic.mapOnly); }
+        catch (e) { console.error(e); warnings.push(`Unable to load "${title}": ${e.message || e}`); }
       }
       try { await loadTraffic(warnings); }
       catch (e) { console.error(e); S.traffic.layer = null; S.traffic.error = 'Unable to load Construction Traffic Counts: ' + (e.message || e); warnings.push(S.traffic.error); }

@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e9a641}
 </main>
 <script>
 'use strict';
-/* New Albany Export / Print Center - Version 6.7
+/* New Albany Export / Print Center - Version 6.9
    Exports cover only the active section (and, for Generated Traffic, the active sub-tab). */
 const CFG = {
   webmap: '88de87d1156d44159493d05a2394e285',
@@ -407,7 +407,7 @@ function makeTrafficExcel() {
     ['Map Month', label(selected)],
     ['Total Gate Count', withData ? trafficTotal(selected) : 'No Data'],
     ['Streets With Data', `${withData} of ${rows.length}`],
-    ['Source', 'Construction Traffic Counts (gate_count summed by STREET_NAME)'],
+    ['Source', 'Construction Traffic Counts (total_gate_count summed by STREET_NAME)'],
     ['Map Image', mapImage ? 'Shown below' : 'Unavailable for this export']
   ] });
   return workbook(sheets, sheets.length - 1);
@@ -563,7 +563,7 @@ async function makePdf() {
         pg.rect(0,560,792,52,'#123f73');
         pg.text(32,581,`Gate Count by Street | ${label(selected)} (cont., page ${pageNo++})`,16,true,'#ffffff');
         for(let c=0;c<3&&!r.done;c++)r=trafficPdfTable(pg,32+c*250,515,48,230,rows,r.next,true,totalText);
-        pg.text(32,25,'gate_count summed for all segments with the same STREET_NAME. No Data streets are excluded from the total.',8,false,'#7a8a99');
+        pg.text(32,25,'total_gate_count summed for all segments with the same STREET_NAME. No Data streets are excluded from the total.',8,false,'#7a8a99');
       }
     }
   } else {
@@ -576,7 +576,7 @@ async function makePdf() {
     const w=map.w*factor,h=map.h*factor,x=wide?390:32,y=wide?130:75;
     p1.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x} ${y} cm /Im1 Do Q`);
   }else p1.text(390,420,'Map image not available.',12);
-  p1.text(32,25,isTrafficMonthly()?'Source: Construction Traffic Counts | gate_count summed by STREET_NAME for the selected month; No Data excluded from totals':'Source: New Albany ArcGIS Online web map | Selected month as shown in application',8);
+  p1.text(32,25,isTrafficMonthly()?'Source: Construction Traffic Counts | total_gate_count summed by STREET_NAME for the selected month; No Data excluded from totals':'Source: New Albany ArcGIS Online web map | Selected month as shown in application',8);
     if(activeTab==='workforce'){
       // Three category blocks, each with two sub-columns of [site | number].
       const cats=[['Construction','construction',true],['Permanent','permanent',true],['Future (information only)','future',false]];
