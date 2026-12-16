@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>New Albany Construction Workforce Towers v1.1</title>
+<link rel="stylesheet" href="https://js.arcgis.com/4.31/esri/themes/dark/main.css" />
+<script src="https://js.arcgis.com/4.31/"></script>
+<style>
+  html, body, #viewDiv { margin:0; padding:0; width:100%; height:100%; background:#05070d; font-family: "Segoe UI", Arial, sans-serif; color:#e8eefc; }
+  #header { position:absolute; top:14px; left:14px; z-index:5; background:rgba(8,12,24,.82); border:1px solid #1d2a48; border-radius:10px; padding:14px 18px; min-width:300px; max-width:420px; backdrop-filter: blur(4px); }
+  #header h1 { margin:0; font-size:22px; letter-spacing:.5px; }
+  #header .sub { font-size:12px; color:#8fa3c8; margin-top:2px; }
+  #monthLabel { font-size:30px; font-weight:700; margin-top:8px; color:#ffffff; }
+  .stats { display:flex; gap:18px; margin-top:8px; }
+  .stat .v { font-size:22px; font-weight:700; }
+  .stat .l { font-size:11px; color:#8fa3c8; text-transform:uppercase; }
+  .v.glow { color:#ffb347; text-shadow:0 0 8px rgba(255,160,60,.7); }
+  .v.blue { color:#5aa9ff; }
+  .v.gray { color:#9aa5b8; }
+
+  #controls { position:absolute; bottom:22px; left:50%; transform:translateX(-50%); z-index:5; background:rgba(8,12,24,.85); border:1px solid #1d2a48; border-radius:10px; padding:10px 16px; width:min(760px, 92vw); box-sizing:border-box; }
+  .row { display:flex; align-items:center; gap:10px; }
+  #playBtn { background:#1e6bff; color:#fff; border:none; border-radius:6px; width:42px; height:32px; font-size:16px; cursor:pointer; }
+  #playBtn:hover { background:#3a80ff; }
+  #monthSlider { flex:1; accent-color:#3aa0ff; }
+  .ticks { display:flex; justify-content:space-between; font-size:10px; color:#7f8fae; margin-top:2px; }
+  .opts { display:flex; flex-wrap:wrap; gap:16px; margin-top:8px; font-size:12px; color:#b9c6e0; align-items:center; }
+  .opts input[type=range] { width:110px; vertical-align:middle; accent-color:#3aa0ff; }
+  .opts input[type=number] { width:70px; background:#0d1426; color:#e8eefc; border:1px solid #2a3a60; border-radius:4px; padding:2px 4px; }
+  .opts select { background:#0d1426; color:#e8eefc; border:1px solid #2a3a60; border-radius:4px; }
+  .opts button { background:#18233d; color:#cfe0ff; border:1px solid #2a3a60; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:12px; }
+
+  #legend { position:absolute; top:14px; right:14px; z-index:5; background:rgba(8,12,24,.82); border:1px solid #1d2a48; border-radius:10px; padding:12px 14px; width:220px; font-size:12px; }
+  #legend h3 { margin:0 0 8px 0; font-size:13px; }
+  .ramp { height:12px; border-radius:6px; background:linear-gradient(to right,#1f4fff,#00d5ff,#2ee86b,#ffe23a,#ff9a1f,#ff2b2b); }
+  .rampLbl { display:flex; justify-content:space-between; color:#8fa3c8; margin-top:3px; }
+  .sym { display:flex; align-items:center; gap:8px; margin-top:7px; color:#c3cfe6; }
+  .symBox { width:16px; display:flex; justify-content:center; }
+  .sw { height:22px; border-radius:2px; background:linear-gradient(to top,#1f4fff,#ffe23a); box-shadow:0 0 7px #7fd0ff; }
+  .sw.ic { width:12px; }
+  .sw.cp { width:5px; }
+  .sw.zero { width:8px; height:8px; border-radius:50%; background:#56607a; box-shadow:none; }
+  #legend .note { color:#7f8fae; margin-top:8px; font-size:11px; line-height:1.35; }
+
+  #info { position:absolute; right:14px; bottom:22px; z-index:6; background:rgba(8,12,24,.92); border:1px solid #2a3a60; border-radius:10px; padding:12px 14px; width:250px; font-size:12px; display:none; }
+  #info h3 { margin:0 0 6px 0; font-size:15px; color:#fff; padding-right:16px; }
+  #info table { width:100%; border-collapse:collapse; }
+  #info td { padding:2px 0; vertical-align:top; }
+  #info td:first-child { color:#8fa3c8; width:48%; }
+  #info .close { position:absolute; top:6px; right:9px; cursor:pointer; color:#8fa3c8; font-size:16px; background:none; border:none; }
+
+  #status { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:10; background:rgba(8,12,24,.92); border:1px solid #2a3a60; padding:16px 22px; border-radius:10px; font-size:14px; max-width:460px; text-align:center; }
+  #status.err { border-color:#a33; color:#ffb4b4; }
+  #credit { position:absolute; left:14px; bottom:4px; z-index:4; font-size:10px; color:#56607a; }
+</style>
+</head>
+<body>
+<div id="viewDiv"></div>
+
+<div id="header">
+  <h1>NEW ALBANY</h1>
+  <div class="sub">Construction workforce by site</div>
+  <div id="monthLabel">—</div>
+  <div class="stats">
+    <div class="stat"><div class="v glow" id="statTotal">—</div><div class="l">Workers on site</div></div>
+    <div class="stat"><div class="v blue" id="statActive">—</div><div class="l">Sites in construction</div></div>
+    <div class="stat"><div class="v gray" id="statPeak">—</div><div class="l">Largest site</div></div>
+  </div>
+</div>
+
+<div id="legend">
+  <h3>Workers per site (fixed scale)</h3>
+  <div class="ramp"></div>
+  <div class="rampLbl"><span>0</span><span id="legMid">—</span><span id="legMax">—</span></div>
+  <div class="sym"><div class="symBox"><div class="sw ic"></div></div>In Construction (wide)</div>
+  <div class="sym"><div class="symBox"><div class="sw cp"></div></div>Complete (thin)</div>
+  <div class="sym"><div class="symBox"><div class="sw zero"></div></div>0 workers / Future Construction</div>
+  <div class="note">Tower height and color use the same scale for every month. 1 point = 1 worker.</div>
+</div>
+
+<div id="info">
+  <button class="close" id="infoClose" type="button" aria-label="Close">×</button>
+  <h3 id="infoTitle">Site</h3>
+  <table id="infoTable"></table>
+</div>
+
+<div id="controls">
+  <div class="row">
+    <button id="playBtn" type="button" title="Play / Pause">▶</button>
+    <input id="monthSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Month" />
+  </div>
+  <div class="ticks"><span id="tickStart">—</span><span id="tickEnd">—</span></div>
+  <div class="opts">
+    <label>Height <input id="exagSlider" type="range" min="0.25" max="4" step="0.25" value="1" /> <span id="exagVal">1×</span></label>
+    <label>Scale max <input id="maxInput" type="number" min="1" step="1" placeholder="auto" /></label>
+    <label>Speed
+      <select id="speedSel">
+        <option value="1800">Slow</option>
+        <option value="1100" selected>Normal</option>
+        <option value="600">Fast</option>
+      </select>
+    </label>
+    <label><input id="labelsChk" type="checkbox" checked /> Labels</label>
+    <label><input id="glowChk" type="checkbox" checked /> Glow</label>
+    <button id="homeBtn" type="button">Zoom extents</button>
+  </div>
+</div>
+
+<div id="status">Signing in to ArcGIS Online…</div>
+<div id="credit">EMH&amp;T Design Innovation · Workforce Towers v1.1</div>
+
+<script>
+/* =========================================================================
+   CONFIGURATION
+   ========================================================================= */
+const CONFIG = {
+  // >>> Paste the ArcGIS Online OAuth App ID (client ID) from the
+  // >>> New Albany Data Review v6.9 file here (search that file for "appId").
+  APP_ID: "PASTE_APP_ID_FROM_V6_9",
+  PORTAL_URL: "https://www.arcgis.com",
+
+  LAYER_URL: "https://services1.arcgis.com/MEvzxYGCHO108ZxL/arcgis/rest/services/Monthly_Workforce_Site_Polygons/FeatureServer/37",
+
+  FIELDS: {
+    count:      "point_count",
+    month:      "month_start",
+    siteName:   "SiteName",
+    siteId:     "site_id",
+    status:     "status",
+    confidence: "Confidence",
+    workforce:  "workforce_count",
+    vehProxy:   "vehicle_proxy_count",
+    monthTotal: "month_total"
+  },
+
+  STATUS: {
+    active:   "In Construction",
+    complete: "Complete",
+    future:   "Future Construction"
+  },
+
+  TOWER_MAX_HEIGHT_M: 450,   // height (meters) of a tower at the scale max, at 1x
+
+  // Status is shown by WIDTH. Both statuses use full color and glow.
+  ACTIVE_WIDTH_M:   30,      // In Construction core width
+  ACTIVE_HALO_M:    90,      // In Construction glow width
+  COMPLETE_WIDTH_M: 12,      // Complete core width
+  COMPLETE_HALO_M:  38,      // Complete glow width
+  HALO_OPACITY:     0.13,
+  ZERO_MARKER_M:    18,      // dim marker size for 0 / Future Construction
+
+  // Color bands, bottom -> top (each band covers 1/6 of the fixed scale)
+  RAMP: ["#1f4fff", "#00d5ff", "#2ee86b", "#ffe23a", "#ff9a1f", "#ff2b2b"]
+};
+
+require([
+  "esri/identity/OAuthInfo",
+  "esri/identity/IdentityManager",
+  "esri/Map",
+  "esri/views/SceneView",
+  "esri/layers/FeatureLayer",
+  "esri/layers/GraphicsLayer",
+  "esri/Graphic",
+  "esri/geometry/Point",
+  "esri/geometry/Extent"
+], function (OAuthInfo, esriId, Map, SceneView, FeatureLayer, GraphicsLayer, Graphic, Point, Extent) {
+
+  const F = CONFIG.FIELDS;
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("status");
+
+  function showStatus(msg, isErr) {
+    statusEl.style.display = "block";
+    statusEl.textContent = msg;
+    statusEl.classList.toggle("err", !!isErr);
+  }
+  function hideStatus() { statusEl.style.display = "none"; }
+
+  /* ---------------- Authentication ---------------- */
+  if (CONFIG.APP_ID && CONFIG.APP_ID.indexOf("PASTE_") !== 0) {
+    const info = new OAuthInfo({ appId: CONFIG.APP_ID, portalUrl: CONFIG.PORTAL_URL, popup: false });
+    esriId.registerOAuthInfos([info]);
+  } else {
+    console.warn("APP_ID not set - falling back to the default ArcGIS sign-in dialog.");
+  }
+
+  /* ---------------- Map / Scene ---------------- */
+  const towerLayer = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" } });
+  const labelLayer = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" } });
+  const map = new Map({ basemap: "dark-gray-vector", ground: "world-elevation", layers: [towerLayer, labelLayer] });
+
+  const view = new SceneView({
+    container: "viewDiv",
+    map: map,
+    center: [-82.80, 40.08],
+    zoom: 12,
+    qualityProfile: "high",
+    environment: {
+      background: { type: "color", color: [5, 7, 13, 1] },
+      starsEnabled: false,
+      atmosphereEnabled: false,
+      lighting: { type: "virtual" }
+    },
+    popupEnabled: false,
+    ui: { components: ["zoom", "compass", "navigation-toggle"] }
+  });
+  view.ui.move(["zoom", "compass", "navigation-toggle"], "top-right");
+  view.ui.padding = { top: 270, right: 15 };
+
+  /* ---------------- State ---------------- */
+  const state = {
+    months: [],
+    byMonth: {},
+    dataMax: 1,
+    idx: 0,
+    exag: 1,
+    playing: false,
+    timer: null,
+    showLabels: true,
+    showGlow: true,
+    selectedKey: null,
+    extent: null
+  };
+
+  function monthKey(ms) {
+    const d = new Date(ms);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+  }
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function monthLabel(key) {
+    const [y, m] = key.split("-");
+    return MONTHS[parseInt(m, 10) - 1] + " " + y;
+  }
+  function fmt(n) { return (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString(); }
+
+  function scaleMax() {
+    const v = parseFloat($("maxInput").value);
+    return (isFinite(v) && v > 0) ? v : state.dataMax;
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+  }
+  const RAMP_RGB = CONFIG.RAMP.map(hexToRgb);
+
+  /* ---------------- Data load ---------------- */
+  async function loadData() {
+    showStatus("Loading workforce site polygons…");
+    const layer = new FeatureLayer({ url: CONFIG.LAYER_URL });
+    await layer.load();
+
+    const outFields = Object.values(F).filter(f => layer.fields.some(lf => lf.name === f));
+    const missing = [F.count, F.month, F.siteName, F.status].filter(f => outFields.indexOf(f) === -1);
+    if (missing.length) throw new Error("Required field(s) not found on layer: " + missing.join(", "));
+
+    const pageSize = Math.min((layer.capabilities && layer.capabilities.query && layer.capabilities.query.maxRecordCount) || 2000, 2000);
+    let start = 0, all = [];
+    while (true) {
+      const q = layer.createQuery();
+      q.where = "1=1";
+      q.outFields = outFields;
+      q.returnGeometry = true;
+      q.outSpatialReference = { wkid: 4326 };
+      q.start = start;
+      q.num = pageSize;
+      q.orderByFields = [layer.objectIdField];
+      const res = await layer.queryFeatures(q);
+      all = all.concat(res.features);
+      showStatus("Loading workforce site polygons… " + all.length + " records");
+      if (!res.exceededTransferLimit || res.features.length === 0) break;
+      start += res.features.length;
+    }
+    if (!all.length) throw new Error("The layer returned no records.");
+
+    let xmin = Infinity, ymin = Infinity, xmax = -Infinity, ymax = -Infinity;
+    const centroidCache = {};
+
+    all.forEach(g => {
+      const a = g.attributes;
+      if (a[F.month] == null || !g.geometry) return;
+      const key = monthKey(a[F.month]);
+      const siteKey = a[F.siteId] || a[F.siteName] || ("oid" + a[layer.objectIdField]);
+
+      let c = centroidCache[siteKey];
+      if (!c) {
+        const cen = g.geometry.centroid || g.geometry.extent.center;
+        c = { x: cen.x, y: cen.y };
+        centroidCache[siteKey] = c;
+      }
+      xmin = Math.min(xmin, c.x); ymin = Math.min(ymin, c.y);
+      xmax = Math.max(xmax, c.x); ymax = Math.max(ymax, c.y);
+
+      const count = Math.max(0, Number(a[F.count]) || 0);
+      const rec = {
+        siteKey: siteKey,
+        name: a[F.siteName] || siteKey,
+        siteId: a[F.siteId],
+        status: (a[F.status] || "").trim(),
+        confidence: a[F.confidence],
+        workforce: a[F.workforce],
+        vehProxy: a[F.vehProxy],
+        monthTotal: a[F.monthTotal],
+        count: count,
+        x: c.x, y: c.y
+      };
+      (state.byMonth[key] = state.byMonth[key] || []).push(rec);
+      if (count > state.dataMax) state.dataMax = count;
+    });
+
+    state.months = Object.keys(state.byMonth).sort();
+    if (!state.months.length) throw new Error("No records had a valid " + F.month + " value.");
+
+    const padX = Math.max((xmax - xmin) * 0.15, 0.004);
+    const padY = Math.max((ymax - ymin) * 0.15, 0.004);
+    state.extent = new Extent({ xmin: xmin - padX, ymin: ymin - padY, xmax: xmax + padX, ymax: ymax + padY, spatialReference: { wkid: 4326 } });
+
+    const now = new Date();
+    const nowKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    const startIdx = state.months.indexOf(nowKey);
+    state.idx = startIdx >= 0 ? startIdx : 0;
+
+    const slider = $("monthSlider");
+    slider.max = String(state.months.length - 1);
+    slider.value = String(state.idx);
+    $("tickStart").textContent = monthLabel(state.months[0]);
+    $("tickEnd").textContent = monthLabel(state.months[state.months.length - 1]);
+  }
+
+  /* ---------------- Symbols ---------------- */
+  function cylinder(widthM, heightM, rgba) {
+    return {
+      type: "point-3d",
+      symbolLayers: [{
+        type: "object",
+        resource: { primitive: "cylinder" },
+        width: widthM, depth: widthM, height: Math.max(heightM, 0.01),
+        anchor: "bottom",
+        material: { color: rgba }
+      }]
+    };
+  }
+  function sphere(sizeM, rgba) {
+    return {
+      type: "point-3d",
+      symbolLayers: [{
+        type: "object",
+        resource: { primitive: "sphere" },
+        width: sizeM, depth: sizeM, height: sizeM,
+        anchor: "center",
+        material: { color: rgba }
+      }]
+    };
+  }
+  // Two-line label: site name, then worker count
+  function labelSym(name, count, isActive) {
+    return {
+      type: "point-3d",
+      symbolLayers: [{
+        type: "text",
+        text: name + "\n" + fmt(count) + " workers",
+        size: isActive ? 11 : 9.5,
+        lineHeight: 1.15,
+        horizontalAlignment: "center",
+        material: { color: isActive ? [255, 255, 255, 1] : [200, 210, 228, 1] },
+        halo: { color: [5, 7, 13, 0.9], size: 1.5 },
+        font: { weight: isActive ? "bold" : "normal", family: "Arial" }
+      }],
+      verticalOffset: { screenLength: 22, maxWorldLength: 300, minWorldLength: 15 },
+      callout: { type: "line", size: 0.75, color: [150, 170, 210, 0.6] }
+    };
+  }
+  function pt(x, y, z) { return new Point({ x: x, y: y, z: z, spatialReference: { wkid: 4326 } }); }
+
+  function colorFor(v, max) {
+    const i = Math.min(RAMP_RGB.length - 1, Math.max(0, Math.floor((v / max) * RAMP_RGB.length - 1e-9)));
+    return RAMP_RGB[i];
+  }
+
+  /* ---------------- Rendering ---------------- */
+  function buildTower(rec, max, unitM, towers, labels) {
+    const attrs = { siteKey: rec.siteKey };
+    const isActive = rec.status === CONFIG.STATUS.active;
+    const isFuture = rec.status === CONFIG.STATUS.future;
+    const selected = state.selectedKey === rec.siteKey;
+
+    // Zero workforce or Future Construction -> small dim marker
+    if (rec.count <= 0 || isFuture) {
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, CONFIG.ZERO_MARKER_M), symbol: sphere(CONFIG.ZERO_MARKER_M, selected ? [200, 210, 230, 0.9] : [86, 96, 122, 0.75]), attributes: attrs }));
+      if (selected && state.showLabels) {
+        labels.push(new Graphic({ geometry: pt(rec.x, rec.y, CONFIG.ZERO_MARKER_M * 2), symbol: labelSym(rec.name, rec.count, false), attributes: attrs }));
+      }
+      return;
+    }
+
+    // Status is shown by width; both get full color and glow
+    const coreW = isActive ? CONFIG.ACTIVE_WIDTH_M : CONFIG.COMPLETE_WIDTH_M;
+    const haloW = isActive ? CONFIG.ACTIVE_HALO_M : CONFIG.COMPLETE_HALO_M;
+    const glow = state.showGlow;
+    const bandSize = max / RAMP_RGB.length;
+    const totalH = rec.count * unitM;
+    let base = 0;
+
+    for (let i = 0; i < RAMP_RGB.length; i++) {
+      const bandTopVal = Math.min(rec.count, (i + 1) * bandSize);
+      const bandBotVal = i * bandSize;
+      if (bandTopVal <= bandBotVal) break;
+      const h = (bandTopVal - bandBotVal) * unitM;
+      const rgb = RAMP_RGB[i];
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, base), symbol: cylinder(coreW, h, rgb.concat([1])), attributes: attrs }));
+      if (glow) {
+        towers.push(new Graphic({ geometry: pt(rec.x, rec.y, base), symbol: cylinder(haloW, h, rgb.concat([CONFIG.HALO_OPACITY])), attributes: attrs }));
+      }
+      base += h;
+    }
+    // Values above a manual scale max keep the top (red) color
+    if (rec.count > max) {
+      const h = (rec.count - max) * unitM;
+      const rgb = RAMP_RGB[RAMP_RGB.length - 1];
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, base), symbol: cylinder(coreW, h, rgb.concat([1])), attributes: attrs }));
+      if (glow) {
+        towers.push(new Graphic({ geometry: pt(rec.x, rec.y, base), symbol: cylinder(haloW, h, rgb.concat([CONFIG.HALO_OPACITY])), attributes: attrs }));
+      }
+    }
+
+    const topRgb = colorFor(rec.count, max);
+    if (glow) {
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, totalH), symbol: sphere(coreW * 2.4, topRgb.concat([0.95])), attributes: attrs }));
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, totalH), symbol: sphere(coreW * 5.5, topRgb.concat([0.16])), attributes: attrs }));
+    }
+    if (selected) {
+      towers.push(new Graphic({ geometry: pt(rec.x, rec.y, 0), symbol: cylinder(haloW * 1.4, 4, [255, 255, 255, 0.85]), attributes: attrs }));
+    }
+    if (state.showLabels) {
+      labels.push(new Graphic({ geometry: pt(rec.x, rec.y, totalH + coreW * 2), symbol: labelSym(rec.name, rec.count, isActive || selected), attributes: attrs }));
+    }
+  }
+
+  function render() {
+    const key = state.months[state.idx];
+    const recs = state.byMonth[key] || [];
+    const max = scaleMax();
+    const unitM = (CONFIG.TOWER_MAX_HEIGHT_M / max) * state.exag;
+
+    const towers = [], labels = [];
+    recs.forEach(r => buildTower(r, max, unitM, towers, labels));
+    towerLayer.removeAll();
+    towerLayer.addMany(towers);
+    labelLayer.removeAll();
+    labelLayer.addMany(labels);
+
+    $("monthLabel").textContent = monthLabel(key);
+    const sum = recs.reduce((s, r) => s + r.count, 0);
+    const mt = recs.length && recs[0].monthTotal != null ? Number(recs[0].monthTotal) : null;
+    $("statTotal").textContent = fmt(mt != null && !isNaN(mt) ? mt : sum);
+    $("statActive").textContent = fmt(recs.filter(r => r.status === CONFIG.STATUS.active).length);
+    const peak = recs.reduce((p, r) => (r.count > (p ? p.count : -1) ? r : p), null);
+    $("statPeak").textContent = peak && peak.count > 0 ? fmt(peak.count) : "0";
+    $("statPeak").title = peak ? peak.name : "";
+
+    $("legMax").textContent = fmt(max);
+    $("legMid").textContent = fmt(max / 2);
+
+    if (state.selectedKey) {
+      const sel = recs.find(r => r.siteKey === state.selectedKey);
+      if (sel) showInfo(sel, key); else $("info").style.display = "none";
+    }
+  }
+
+  function showInfo(rec, key) {
+    $("infoTitle").textContent = rec.name;
+    const rows = [
+      ["Month", monthLabel(key)],
+      ["Workers (point_count)", fmt(rec.count)],
+      ["Status", rec.status || "—"],
+      ["Site ID", rec.siteId || "—"],
+      ["Confidence", rec.confidence || "—"],
+      ["From workforce", fmt(rec.workforce)],
+      ["From vehicle proxy", fmt(rec.vehProxy)]
+    ];
+    const tbl = $("infoTable");
+    tbl.innerHTML = "";
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      const a = document.createElement("td"); a.textContent = r[0];
+      const b = document.createElement("td"); b.textContent = r[1];
+      tr.appendChild(a); tr.appendChild(b); tbl.appendChild(tr);
+    });
+    $("info").style.display = "block";
+  }
+
+  /* ---------------- Interaction ---------------- */
+  function clearSelection() { state.selectedKey = null; $("info").style.display = "none"; render(); }
+
+  view.on("click", async (evt) => {
+    const hit = await view.hitTest(evt, { include: [towerLayer, labelLayer] });
+    const g = hit.results.find(r => r.graphic && r.graphic.attributes && r.graphic.attributes.siteKey);
+    if (g) { state.selectedKey = g.graphic.attributes.siteKey; render(); }
+    else if (state.selectedKey) { clearSelection(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.selectedKey) clearSelection(); });
+  $("infoClose").addEventListener("click", clearSelection);
+
+  $("monthSlider").addEventListener("input", (e) => { state.idx = parseInt(e.target.value, 10) || 0; render(); });
+
+  function stop() { state.playing = false; clearInterval(state.timer); $("playBtn").textContent = "▶"; }
+  function play() {
+    state.playing = true; $("playBtn").textContent = "❚❚";
+    clearInterval(state.timer);
+    state.timer = setInterval(() => {
+      state.idx = (state.idx + 1) % state.months.length;
+      $("monthSlider").value = String(state.idx);
+      render();
+    }, parseInt($("speedSel").value, 10));
+  }
+  $("playBtn").addEventListener("click", () => { state.playing ? stop() : play(); });
+  $("speedSel").addEventListener("change", () => { if (state.playing) play(); });
+
+  $("exagSlider").addEventListener("input", (e) => {
+    state.exag = parseFloat(e.target.value) || 1;
+    $("exagVal").textContent = state.exag + "×";
+    render();
+  });
+  $("maxInput").addEventListener("change", render);
+  $("labelsChk").addEventListener("change", (e) => { state.showLabels = e.target.checked; render(); });
+  $("glowChk").addEventListener("change", (e) => { state.showGlow = e.target.checked; render(); });
+  $("homeBtn").addEventListener("click", () => goHome(true));
+
+  function goHome(animate) {
+    if (!state.extent) return Promise.resolve();
+    return view.goTo({ target: state.extent, tilt: 62, heading: 20 }, { animate: !!animate, duration: 1200 }).catch(() => {});
+  }
+
+  /* ---------------- Start ---------------- */
+  (async function init() {
+    try {
+      showStatus("Signing in to ArcGIS Online…");
+      await esriId.getCredential(CONFIG.PORTAL_URL + "/sharing");
+      await view.when();
+      await loadData();
+      $("maxInput").placeholder = "auto (" + fmt(state.dataMax) + ")";
+      render();
+      await goHome(false);
+      hideStatus();
+    } catch (err) {
+      console.error(err);
+      showStatus("Could not load data: " + (err && err.message ? err.message : err), true);
+    }
+  })();
+});
+</script>
+</body>
+</html>
